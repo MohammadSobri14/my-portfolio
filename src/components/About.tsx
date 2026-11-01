@@ -36,17 +36,17 @@ const About = () => {
       label: "Education",
       value: "Universitas Jenderal Achmad Yani Yogyakarta",
     },
-    { 
-      icon: Award, 
-      label: "Degree", 
+    {
+      icon: Award,
+      label: "Degree",
       value: (
         <span className="flex flex-wrap items-center gap-2">
-          <span>Bachelor of Computer Science</span>
+          <span>Bachelor of Information Systems</span>
           <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] sm:text-xs font-semibold border border-primary/20">
-            GPA: 3.83 / 4.00
+            GPA: 3.84 / 4.00
           </span>
         </span>
-      )
+      ),
     },
     {
       icon: Mail,
