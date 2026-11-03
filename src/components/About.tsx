@@ -1,12 +1,6 @@
 import { Card } from "@/components/ui/card";
-import {
-  User,
-  GraduationCap,
-  Phone,
-  Mail,
-  MapPin,
-  Award,
-} from "lucide-react";
+import AccordionGallery from "./AccordionGallery";
+import { User, GraduationCap, Phone, Mail, MapPin, Award } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   fadeInUp,
@@ -73,6 +67,29 @@ const About = () => {
     { name: "Figma", icon: "figma" },
   ];
 
+  const items = [
+    {
+      image: "/gallery4.jpg",
+      label: "🥇1st Place Achievement – Innovatech Expo",
+    },
+    {
+      image: "/gallery2.jpeg",
+      label: "Sprint Review with Mentors",
+    },
+    {
+      image: "/gallery1.jpeg",
+      label: "With my fellow interns at FitAcademy",
+    },
+    {
+      image: "/gallery5.jpeg",
+      label: "A Day at FitAcademy",
+    },
+    {
+      image: "/gallery3.jpeg",
+      label: "Internship Moments with the Dishub Yogya Team",
+    },
+  ];
+
   return (
     <section
       id="about"
@@ -116,32 +133,40 @@ const About = () => {
 
         <div className="max-w-5xl mx-auto">
           {/* Info */}
-          <motion.div 
+          <motion.div
             className="space-y-12 flex flex-col items-center text-center"
             initial={fadeInUp.initial}
             whileInView={fadeInUp.animate}
             viewport={{ once: true, margin: "-100px" }}
             transition={fadeInUp.transition}
           >
-
             {/* Info Cards Grid */}
-            <motion.div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-2 text-left"
+            <motion.div
+              className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-2 text-left"
               initial="initial"
               whileInView="animate"
               viewport={{ once: true, margin: "-100px" }}
               variants={staggerContainer}
             >
               {infoCards.map((item, index) => {
-                const CardWrapper = item.href ? 'a' : 'div';
+                const CardWrapper = item.href ? "a" : "div";
                 return (
                   <motion.div key={index} variants={staggerItem}>
-                    <CardWrapper 
+                    <CardWrapper
                       href={item.href}
-                      target={item.href?.startsWith('http') ? "_blank" : undefined}
-                      rel={item.href?.startsWith('http') ? "noopener noreferrer" : undefined}
+                      target={
+                        item.href?.startsWith("http") ? "_blank" : undefined
+                      }
+                      rel={
+                        item.href?.startsWith("http")
+                          ? "noopener noreferrer"
+                          : undefined
+                      }
                       className="block group h-full"
                     >
-                      <Card className={`p-5 h-full bg-card/60 backdrop-blur-sm border transition-all duration-300 flex items-start gap-4 rounded-xl ${item.href ? 'border-primary/20 hover:bg-primary/5 hover:border-primary/50 hover:shadow-glow cursor-pointer' : 'border-primary/10 hover:border-primary/40'}`}>
+                      <Card
+                        className={`p-5 h-full bg-card/60 backdrop-blur-sm border transition-all duration-300 flex items-start gap-4 rounded-xl ${item.href ? "border-primary/20 hover:bg-primary/5 hover:border-primary/50 hover:shadow-glow cursor-pointer" : "border-primary/10 hover:border-primary/40"}`}
+                      >
                         <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 group-hover:scale-110 transition-all">
                           <item.icon className="h-6 w-6 text-primary" />
                         </div>
@@ -160,10 +185,34 @@ const About = () => {
               })}
             </motion.div>
 
+            {/* Gallery */}
+            <AccordionGallery
+              items={items}
+              defaultIndex={2}
+              expandRatio={0.48}
+              trigger="hover"
+              accentColor="#ffffff"
+              overlayColor="#060010"
+              textColor="#ffffff"
+              grayscale
+              showLabels
+              duration={0.6}
+              ease="power3.out"
+              parallax={0.5}
+              tilt={6}
+              stagger={0.06}
+              height={320}
+              gap={10}
+              radius={16}
+              orientation="horizontal"
+            />
+
             {/* Tech Stack / Skills */}
             <div className="w-full pt-6">
-              <h4 className="text-xl font-semibold mb-6 text-center">Tech Stack</h4>
-              <motion.div 
+              <h4 className="text-xl font-semibold mb-6 text-center">
+                Tech Stack
+              </h4>
+              <motion.div
                 className="flex flex-wrap justify-center gap-4 w-full"
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
@@ -176,11 +225,15 @@ const About = () => {
                       <motion.div
                         className="cursor-pointer hover:shadow-glow rounded-xl transition-all duration-300"
                         whileHover={{ scale: 1.1, y: -2 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 15 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 300,
+                          damping: 15,
+                        }}
                       >
-                        <img 
-                          src={`https://skillicons.dev/icons?i=${skill.icon.toLowerCase()}`} 
-                          alt={skill.name} 
+                        <img
+                          src={`https://skillicons.dev/icons?i=${skill.icon.toLowerCase()}`}
+                          alt={skill.name}
                           className="h-12 w-12 object-contain"
                           loading="lazy"
                         />
