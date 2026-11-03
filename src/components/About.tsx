@@ -65,6 +65,8 @@ const About = () => {
   const skills = [
     { name: "Next.js", icon: "nextjs" },
     { name: "Laravel", icon: "laravel" },
+    { name: "Flask", icon: "flask" },
+    { name: "Flutter", icon: "flutter" },
     { name: "Tailwind CSS", icon: "tailwindcss" },
     { name: "PostgreSQL", icon: "postgresql" },
     { name: "MySQL", icon: "mysql" },
@@ -177,7 +179,7 @@ const About = () => {
                         transition={{ type: "spring", stiffness: 300, damping: 15 }}
                       >
                         <img 
-                          src={`https://skillicons.dev/icons?i=${skill.icon}`} 
+                          src={`https://skillicons.dev/icons?i=${skill.icon.toLowerCase()}`} 
                           alt={skill.name} 
                           className="h-12 w-12 object-contain"
                           loading="lazy"
