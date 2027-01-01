@@ -2,59 +2,150 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
-
+/* Dual-theme anti-slop design tokens (Light: Soft Polished UI, Dark: Architectural Deep Slate) */
 @layer base {
   :root {
-    --background: 220 17% 7%;
-    --foreground: 210 40% 98%;
+    --background: 220 20% 97%;
+    --foreground: 222 28% 8%;
 
-    --card: 220 15% 10%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 28% 8%;
 
-    --popover: 220 15% 10%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 28% 8%;
 
-    --primary: 189 94% 43%;
-    --primary-foreground: 220 17% 7%;
+    --primary: 192 91% 33%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 13% 18%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 220 18% 93%;
+    --secondary-foreground: 222 22% 16%;
 
-    --muted: 220 13% 18%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 220 16% 93%;
+    --muted-foreground: 220 12% 40%;
 
-    --accent: 14 90% 62%;
-    --accent-foreground: 220 17% 7%;
+    --accent: 192 85% 94%;
+    --accent-foreground: 192 91% 28%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 18%;
-    --input: 220 13% 18%;
-    --ring: 189 94% 43%;
+    --border: 220 16% 88%;
+    --input: 220 16% 88%;
+    --ring: 192 91% 33%;
 
     --radius: 0.75rem;
 
-    --gradient-primary: linear-gradient(135deg, hsl(189 94% 43%) 0%, hsl(189 94% 53%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(192 91% 33%) 0%, hsl(198 88% 40%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(14 84% 52%) 0%, hsl(22 88% 58%) 100%);
+    --gradient-hero: linear-gradient(180deg, hsl(220 20% 97%) 0%, hsl(215 24% 95%) 100%);
+
+    --shadow-glow: 0 8px 24px -8px hsl(192 91% 33% / 0.28);
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -12px rgba(15, 23, 42, 0.08);
+
+    --transition-smooth: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dark {
+    --background: 222 22% 7%;
+    --foreground: 210 30% 96%;
+
+    --card: 222 20% 10%;
+    --card-foreground: 210 30% 96%;
+
+    --popover: 222 20% 10%;
+    --popover-foreground: 210 30% 96%;
+
+    --primary: 189 94% 43%;
+    --primary-foreground: 222 24% 7%;
+
+    --secondary: 220 16% 15%;
+    --secondary-foreground: 210 30% 96%;
+
+    --muted: 220 16% 15%;
+    --muted-foreground: 215 18% 66%;
+
+    --accent: 189 55% 16%;
+    --accent-foreground: 189 94% 72%;
+
+    --destructive: 0 62.8% 35%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 220 15% 18%;
+    --input: 220 15% 18%;
+    --ring: 189 94% 43%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(189 94% 43%) 0%, hsl(194 94% 55%) 100%);
     --gradient-accent: linear-gradient(135deg, hsl(14 90% 62%) 0%, hsl(14 90% 72%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(220 17% 7%) 0%, hsl(220 17% 12%) 50%, hsl(189 94% 13%) 100%);
-    
-    --shadow-glow: 0 0 40px hsl(189 94% 43% / 0.3);
-    --shadow-card: 0 10px 30px -10px hsl(189 94% 43% / 0.2);
-    
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --gradient-hero: linear-gradient(180deg, hsl(222 22% 7%) 0%, hsl(220 22% 9%) 100%);
+
+    --shadow-glow: 0 0 36px hsl(189 94% 43% / 0.25);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 32px -14px rgba(0, 0, 0, 0.6);
   }
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   * {
     @apply border-border;
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased selection:bg-primary/20 selection:text-foreground;
+    transition: background-color 240ms cubic-bezier(0.22, 1, 0.36, 1), color 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none !important;
+  }
+}
+
+@keyframes skeleton-sweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 100%
+  );
+  animation: skeleton-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .skeleton-shimmer::after {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.07) 50%,
+    transparent 100%
+  );
 }

@@ -1,6 +1,10 @@
+"use client";
+
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
+import { motion, AnimatePresence } from "motion/react";
 import { Send, Mail } from "lucide-react";
+import { EASE_OUT_EXPO } from "@/lib/animations";
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg
@@ -14,27 +18,34 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
 );
 
 const UpworkIcon = ({ className }: { className?: string }) => (
-  <img src="/upwork.png" alt="Upwork" className={`object-contain ${className || ""}`} />
+  <Image
+    src="/upwork.png"
+    alt="Upwork"
+    width={16}
+    height={16}
+    className={`object-contain ${className || ""}`}
+  />
 );
 
 const HireMeButton = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed bottom-6 right-6 z-40">
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.9 }}
+            initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.9 }}
-            className="absolute bottom-full mb-4 right-0 bg-card/90 backdrop-blur-md border border-primary/20 p-2 rounded-xl shadow-lg flex flex-col gap-1 min-w-[160px]"
+            exit={{ opacity: 0, y: 8, scale: 0.95 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className="absolute bottom-full right-0 mb-3 flex min-w-[172px] flex-col gap-1 rounded-2xl border border-border bg-card/95 p-2 shadow-card backdrop-blur-md"
           >
             <a
               href="https://wa.me/6285156181586"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-secondary transition-colors text-sm font-medium"
+              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
               onClick={() => setIsOpen(false)}
             >
               <WhatsAppIcon className="h-4 w-4 text-primary" />
@@ -42,7 +53,7 @@ const HireMeButton = () => {
             </a>
             <a
               href="mailto:sobrimuhammad19@gmail.com"
-              className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-secondary transition-colors text-sm font-medium"
+              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
               onClick={() => setIsOpen(false)}
             >
               <Mail className="h-4 w-4 text-primary" />
@@ -52,7 +63,7 @@ const HireMeButton = () => {
               href="https://www.upwork.com/freelancers/~01ef4ca7f6b610c5df"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-secondary transition-colors text-sm font-medium"
+              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
               onClick={() => setIsOpen(false)}
             >
               <UpworkIcon className="h-4 w-4" />
@@ -63,17 +74,20 @@ const HireMeButton = () => {
       </AnimatePresence>
 
       <motion.button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-primary text-primary-foreground font-semibold shadow-glow hover:shadow-[0_0_60px_hsl(189_94%_43%/0.5)] transition-shadow duration-300 w-full"
-        initial={{ scale: 0, opacity: 0 }}
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-label="Open contact options"
+        className="flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-opacity duration-200 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 1.5, type: "spring", stiffness: 200 }}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
+        transition={{ delay: 0.4, duration: 0.35, ease: EASE_OUT_EXPO }}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.98 }}
       >
-        <Send className="h-4 w-4" />
-        <span className="hidden sm:inline">Hire Me Now</span>
-        <span className="sm:hidden">Hire Me</span>
+        <Send className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden sm:inline">Hire Me</span>
+        <span className="sm:hidden">Hire</span>
       </motion.button>
     </div>
   );

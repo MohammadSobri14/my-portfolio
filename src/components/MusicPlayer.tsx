@@ -1,5 +1,7 @@
+"use client";
+
 import { Play, Pause, Volume2, VolumeX } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Card } from "@/components/ui/card";

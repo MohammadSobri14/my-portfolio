@@ -1,48 +1,178 @@
+"use client";
+
 import { useState, useRef, useEffect } from "react";
+import ImageWithSkeleton from "@/components/ImageWithSkeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
-import { ZoomIn, X, ChevronLeft, ChevronRight, FileText } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { fadeInUp, staggerContainer, staggerItem } from "@/lib/animations";
+import {
+  ZoomIn,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Award,
+} from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  fadeInUp,
+  staggerContainer,
+  staggerItem,
+  EASE_OUT_EXPO,
+} from "@/lib/animations";
+
+interface CertificateItem {
+  title: string;
+  issuer: string;
+  year: string;
+  category: string;
+  images: string[];
+}
+
+const certificates: CertificateItem[] = [
+  {
+    title: "Cloud Practitioner Essentials (Basic AWS Cloud)",
+    issuer: "Dicoding Indonesia",
+    year: "2025",
+    category: "Cloud Computing",
+    images: [
+      "/certificates/Cloud Practitioner Essentials (Belajar Dasar AWS Cloud).pdf",
+    ],
+  },
+  {
+    title: "DQLab Data Science Certificate",
+    issuer: "DQLab",
+    year: "2025",
+    category: "Data Science",
+    images: ["/certificates/certificate-DQLABINTP1EMSEOO.pdf"],
+  },
+  {
+    title: "Professional Competency Certification",
+    issuer: "BNSP",
+    year: "2025",
+    category: "Professional Certification",
+    images: ["/certificates/BNSP.jpeg", "/certificates/BNSP 2.png"],
+  },
+  {
+    title: "The Complete Full-Stack Web Development",
+    issuer: "Udemy",
+    year: "2025",
+    category: "Full-Stack",
+    images: ["/certificates/The Complete Full-Stack.jpg"],
+  },
+  {
+    title: "Basic Project Management",
+    issuer: "Dicoding Indonesia",
+    year: "2024",
+    category: "Project Management",
+    images: ["/certificates/Belajar Dasar Manajemen Proyek.pdf"],
+  },
+  {
+    title: "Basic Artificial Intelligence",
+    issuer: "Dicoding Indonesia",
+    year: "2024",
+    category: "Artificial Intelligence",
+    images: ["/certificates/Belajar Dasar AI.pdf"],
+  },
+  {
+    title: "Basic Data Science",
+    issuer: "Dicoding Indonesia",
+    year: "2024",
+    category: "Data Science",
+    images: ["/certificates/Belajar Dasar Data Science.pdf"],
+  },
+  {
+    title: "Basic HTML",
+    issuer: "Codepolitan",
+    year: "2024",
+    category: "Web Development",
+    images: ["/certificates/Belajar Dasar HTML - CODEPOLITAN.pdf"],
+  },
+  {
+    title: "Basic Structured Query Language (SQL)",
+    issuer: "Dicoding Indonesia",
+    year: "2024",
+    category: "Database",
+    images: [
+      "/certificates/Belajar Dasar Structured Query Language (SQL).pdf",
+    ],
+  },
+  {
+    title: "Self-Development Strategy",
+    issuer: "Dicoding Indonesia",
+    year: "2024",
+    category: "Soft Skills",
+    images: ["/certificates/Belajar Strategi Pengembangan Diri.pdf"],
+  },
+  {
+    title: "Alibaba Cloud Developer Certification",
+    issuer: "Alibaba Cloud",
+    year: "2023",
+    category: "Cloud Computing",
+    images: ["/certificates/Alibaba.png"],
+  },
+];
 
 const Certificates = () => {
   const [selectedImages, setSelectedImages] = useState<string[] | null>(null);
+  const [selectedTitle, setSelectedTitle] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
-  const sliderRef = useRef<HTMLDivElement>(null);
+  const [modalPdfLoaded, setModalPdfLoaded] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
 
-  const scroll = (direction: 'left' | 'right') => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const sliderRef = useRef<HTMLDivElement>(null);
+  const animationRef = useRef<number | null>(null);
+
+  const scroll = (direction: "left" | "right") => {
     if (sliderRef.current) {
-      const scrollAmount = direction === 'left' ? -400 : 400;
-      sliderRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+      const scrollAmount = direction === "left" ? -380 : 380;
+      sliderRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
   };
 
-  const [isHovered, setIsHovered] = useState(false);
-
-  const animationRef = useRef<number>();
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => setIsVisible(entries[0]?.isIntersecting ?? false),
+      { threshold: 0.05 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
-    if (isHovered) {
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
+    const prefersReduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+    if (isHovered || !isVisible || prefersReduced) {
+      if (animationRef.current !== null) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = null;
+      }
       return;
     }
 
     let lastTime = performance.now();
     let fractionalScroll = 0;
-    const scrollSpeed = 0.025; // Adjust this value to make it faster or slower (pixels per millisecond)
+    const scrollSpeed = 0.025;
 
     const animateScroll = (time: number) => {
       if (sliderRef.current) {
         const delta = time - lastTime;
         lastTime = time;
-        
         fractionalScroll += delta * scrollSpeed;
-        
+
         if (fractionalScroll >= 1) {
           const pixels = Math.floor(fractionalScroll);
           sliderRef.current.scrollLeft += pixels;
           fractionalScroll -= pixels;
-          
-          if (sliderRef.current.scrollLeft >= sliderRef.current.scrollWidth - sliderRef.current.clientWidth - 1) {
+
+          if (
+            sliderRef.current.scrollLeft >=
+            sliderRef.current.scrollWidth - sliderRef.current.clientWidth - 1
+          ) {
             sliderRef.current.scrollLeft = 0;
           }
         }
@@ -51,104 +181,42 @@ const Certificates = () => {
     };
 
     animationRef.current = requestAnimationFrame(animateScroll);
-
     return () => {
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
+      if (animationRef.current !== null) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = null;
+      }
     };
-  }, [isHovered]);
+  }, [isHovered, isVisible]);
 
-  const certificates = [
-    {
-      title: "Cloud Practitioner Essentials (Basic AWS Cloud)",
-      issuer: "Dicoding Indonesia",
-      year: "2025",
-      category: "Cloud Computing",
-      images: [
-        "/certificates/Cloud Practitioner Essentials (Belajar Dasar AWS Cloud).pdf",
-      ],
-    },
-    {
-      title: "DQLab Data Science Certificate",
-      issuer: "DQLab",
-      year: "2025",
-      category: "Data Science",
-      images: ["/certificates/certificate-DQLABINTP1EMSEOO.pdf"],
-    },
-    {
-      title: "Professional Competency Certification",
-      issuer: "BNSP",
-      year: "2025",
-      category: "Professional Certification",
-      images: ["/certificates/BNSP.jpeg", "/certificates/BNSP 2.png"],
-    },
-    {
-      title: "The Complete Full-Stack Web Development",
-      issuer: "Udemy",
-      year: "2025",
-      category: "Full-Stack",
-      images: ["/certificates/The Complete Full-Stack.jpg"],
-    },
-    {
-      title: "Basic Project Management",
-      issuer: "Dicoding Indonesia",
-      year: "2024",
-      category: "Project Management",
-      images: ["/certificates/Belajar Dasar Manajemen Proyek.pdf"],
-    },
-    {
-      title: "Basic Artificial Intelligence",
-      issuer: "Dicoding Indonesia",
-      year: "2024",
-      category: "Artificial Intelligence",
-      images: ["/certificates/Belajar Dasar AI.pdf"],
-    },
-    {
-      title: "Basic Data Science",
-      issuer: "Dicoding Indonesia",
-      year: "2024",
-      category: "Data Science",
-      images: ["/certificates/Belajar Dasar Data Science.pdf"],
-    },
-    {
-      title: "Basic HTML",
-      issuer: "Codepolitan",
-      year: "2024",
-      category: "Web Development",
-      images: ["/certificates/Belajar Dasar HTML - CODEPOLITAN.pdf"],
-    },
-    {
-      title: "Basic Structured Query Language (SQL)",
-      issuer: "Dicoding Indonesia",
-      year: "2024",
-      category: "Database",
-      images: [
-        "/certificates/Belajar Dasar Structured Query Language (SQL).pdf",
-      ],
-    },
-    {
-      title: "Self-Development Strategy",
-      issuer: "Dicoding Indonesia",
-      year: "2024",
-      category: "Soft Skills",
-      images: ["/certificates/Belajar Strategi Pengembangan Diri.pdf"],
-    },
-    {
-      title: "Alibaba Cloud Developer Certification",
-      issuer: "Alibaba Cloud",
-      year: "2023",
-      category: "Cloud Computing",
-      images: ["/certificates/Alibaba.png"],
-    },
-  ];
+  useEffect(() => {
+    if (!selectedImages) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedImages(null);
+      if (e.key === "ArrowRight" && selectedImages.length > 1) {
+        setCurrentIndex((prev) => (prev + 1) % selectedImages.length);
+      }
+      if (e.key === "ArrowLeft" && selectedImages.length > 1) {
+        setCurrentIndex(
+          (prev) => (prev - 1 + selectedImages.length) % selectedImages.length,
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedImages]);
 
-  const handleOpenModal = (images: string[]) => {
-    setSelectedImages(images);
+  const handleOpenModal = (cert: CertificateItem) => {
+    setSelectedImages(cert.images);
+    setSelectedTitle(cert.title);
     setCurrentIndex(0);
+    setModalPdfLoaded(false);
   };
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (selectedImages) {
+      setModalPdfLoaded(false);
       setCurrentIndex((prev) => (prev + 1) % selectedImages.length);
     }
   };
@@ -156,192 +224,264 @@ const Certificates = () => {
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (selectedImages) {
-      setCurrentIndex((prev) => (prev - 1 + selectedImages.length) % selectedImages.length);
+      setModalPdfLoaded(false);
+      setCurrentIndex(
+        (prev) => (prev - 1 + selectedImages.length) % selectedImages.length,
+      );
     }
   };
 
   return (
-    <section id="certificates" className="py-20 px-6 md:px-12 bg-background">
+    <section
+      ref={sectionRef}
+      id="certificates"
+      className="bg-background px-6 py-20 md:px-12"
+    >
       <div className="container mx-auto max-w-6xl">
         <motion.div
-          className="text-center mb-12"
+          className="mb-12 text-center"
           initial={fadeInUp.initial}
           whileInView={fadeInUp.animate}
-          viewport={{ once: true, margin: "-100px" }}
+          viewport={{ once: true, amount: "some" }}
           transition={fadeInUp.transition}
         >
-          <h2 className="text-3xl md:text-4xl font-bold mb-3 text-foreground">
+          <h2 className="mb-3 text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
             Certificates
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            My learning journey and achievements.
+          <p className="mx-auto max-w-2xl text-base text-muted-foreground md:text-lg">
+            Verified credentials across cloud, web development, data science,
+            and engineering fundamentals.
           </p>
         </motion.div>
 
-        <div 
-          className="relative group/slider -mx-4 px-4 md:mx-0 md:px-0"
+        <div
+          className="group/slider relative -mx-4 px-4 md:mx-0 md:px-0"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          <button 
-            onClick={() => scroll('left')}
-            className="absolute left-0 top-1/2 -translate-y-1/2 md:-left-5 z-10 p-3 rounded-full bg-background/90 hover:bg-primary hover:text-primary-foreground backdrop-blur-sm border border-border/50 shadow-xl text-foreground opacity-0 md:group-hover/slider:opacity-100 transition-all duration-300 hidden md:flex items-center justify-center"
+          <button
+            type="button"
+            aria-label="Scroll certificates left"
+            onClick={() => scroll("left")}
+            className="absolute left-0 top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/95 p-3 text-foreground opacity-0 shadow-card backdrop-blur-sm transition-all duration-200 hover:border-primary/50 hover:text-primary md:-left-5 md:flex md:group-hover/slider:opacity-100"
           >
-            <ChevronLeft className="w-6 h-6" />
+            <ChevronLeft className="h-5 w-5" />
           </button>
-          
-          <button 
-            onClick={() => scroll('right')}
-            className="absolute right-0 top-1/2 -translate-y-1/2 md:-right-5 z-10 p-3 rounded-full bg-background/90 hover:bg-primary hover:text-primary-foreground backdrop-blur-sm border border-border/50 shadow-xl text-foreground opacity-0 md:group-hover/slider:opacity-100 transition-all duration-300 hidden md:flex items-center justify-center"
+
+          <button
+            type="button"
+            aria-label="Scroll certificates right"
+            onClick={() => scroll("right")}
+            className="absolute right-0 top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/95 p-3 text-foreground opacity-0 shadow-card backdrop-blur-sm transition-all duration-200 hover:border-primary/50 hover:text-primary md:-right-5 md:flex md:group-hover/slider:opacity-100"
           >
-            <ChevronRight className="w-6 h-6" />
+            <ChevronRight className="h-5 w-5" />
           </button>
 
           <motion.div
             ref={sliderRef}
-            className="flex overflow-x-auto gap-6 pb-8 pt-4 [&::-webkit-scrollbar]:hidden"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            className="flex gap-5 overflow-x-auto pb-6 pt-2 [&::-webkit-scrollbar]:hidden"
+            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
             initial="initial"
             whileInView="animate"
-            viewport={{ once: true, margin: "-100px" }}
+            viewport={{ once: true, amount: "some" }}
             variants={staggerContainer}
           >
-            {certificates.map((cert, index) => (
-              <motion.div
-                key={index}
-                variants={staggerItem}
-                whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="w-[85vw] sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] xl:w-[calc(25%-18px)] flex-none flex flex-col self-stretch"
-              >
-              <Card 
-                onClick={() => handleOpenModal(cert.images)}
-                className="bg-card overflow-hidden flex flex-col border border-border/40 shadow-sm hover:border-border hover:shadow-md transition-all duration-300 h-full w-full cursor-pointer group"
-              >
-                <div className="w-full h-44 sm:h-48 overflow-hidden bg-muted/30 p-3 flex items-center justify-center relative">
-                  {cert.images[0].endsWith(".pdf") ? (
-                    <div className="w-full h-full relative overflow-hidden pointer-events-none rounded-md bg-white flex items-center justify-center">
-                      <object 
-                        data={`${cert.images[0]}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`} 
-                        type="application/pdf"
-                        className="w-[102%] h-[102%] border-0 pointer-events-none"
-                        aria-hidden="true"
-                        tabIndex={-1}
-                      />
+            {certificates.map((cert) => {
+              const isPdf = cert.images[0].endsWith(".pdf");
+              return (
+                <motion.div
+                  key={cert.title}
+                  variants={staggerItem}
+                  className="flex w-[85vw] flex-none flex-col self-stretch sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:w-[calc(25%-15px)]"
+                >
+                  <Card
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleOpenModal(cert)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleOpenModal(cert);
+                      }
+                    }}
+                    className="group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {/* Visual Stage: Zero eager PDF downloads! */}
+                    <div className="relative flex h-44 w-full items-center justify-center overflow-hidden bg-secondary/55 p-4">
+                      {isPdf ? (
+                        <div className="flex h-full w-full flex-col justify-between rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-transform duration-300 group-hover:scale-[1.02]">
+                          <div className="flex items-center justify-between">
+                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <Award className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+                              <FileText className="h-3 w-3" aria-hidden="true" />
+                              PDF
+                            </span>
+                          </div>
+                          <div className="space-y-1 text-left">
+                            <p className="text-[11px] font-medium text-primary">
+                              {cert.issuer}
+                            </p>
+                            <p className="line-clamp-2 text-xs font-semibold leading-snug text-foreground">
+                              {cert.title}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
+                            <span className="font-mono tabular-nums">
+                              {cert.year}
+                            </span>
+                            <span className="font-medium text-primary">
+                              Click to preview
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="relative h-full w-full overflow-hidden rounded-xl">
+                          <ImageWithSkeleton
+                            src={cert.images[0]}
+                            alt={cert.title}
+                            fill
+                            sizes="(max-width: 640px) 85vw, (max-width: 1024px) 45vw, 280px"
+                            quality={80}
+                            className="object-contain transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </div>
+                      )}
+
+                      {cert.images.length > 1 && (
+                        <div className="absolute right-3 top-3 rounded-full border border-border bg-card/90 px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-muted-foreground backdrop-blur-sm">
+                          1/{cert.images.length}
+                        </div>
+                      )}
+
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/0 opacity-0 transition-opacity duration-200 group-hover:bg-background/15 group-hover:opacity-100">
+                        <div className="rounded-full border border-border bg-card/90 p-2 text-foreground shadow-sm">
+                          <ZoomIn className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                      </div>
                     </div>
-                  ) : (
-                    <img 
-                      src={cert.images[0]} 
-                      alt={cert.title} 
-                      className="max-w-full max-h-full object-contain transition-transform duration-500 group-hover:scale-105"
-                    />
-                  )}
-                  {cert.images.length > 1 && (
-                    <div className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm text-[10px] font-medium px-2 py-0.5 rounded-md text-muted-foreground border border-border/50">
-                      1/{cert.images.length}
+
+                    <div className="flex flex-1 flex-col p-4">
+                      <h3 className="mb-1 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+                        {cert.title}
+                      </h3>
+                      <p className="mb-3 text-xs text-muted-foreground">
+                        {cert.issuer} &bull;{" "}
+                        <span className="font-mono tabular-nums">
+                          {cert.year}
+                        </span>
+                      </p>
+
+                      <div className="mt-auto">
+                        <span className="inline-flex rounded-full border border-border bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          {cert.category}
+                        </span>
+                      </div>
                     </div>
-                  )}
-                  <div className="absolute inset-0 bg-background/0 group-hover:bg-background/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                    <div className="bg-background/80 backdrop-blur-sm p-2 rounded-full text-foreground shadow-sm transform translate-y-4 group-hover:translate-y-0 transition-all duration-300">
-                      <ZoomIn className="w-5 h-5" />
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="p-4 flex-1 flex flex-col">
-                  <h3 className="font-semibold text-sm sm:text-base text-foreground mb-1 leading-snug group-hover:text-primary transition-colors line-clamp-2 min-h-[2.5rem]">
-                    {cert.title}
-                  </h3>
-                  <p className="text-xs text-muted-foreground mb-3">
-                    {cert.issuer} &bull; {cert.year}
-                  </p>
-                  
-                  <div className="mt-auto flex items-center justify-between">
-                    <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-1 rounded-md">
-                      {cert.category}
-                    </span>
-                  </div>
-                </div>
-              </Card>
-            </motion.div>
-          ))}
+                  </Card>
+                </motion.div>
+              );
+            })}
           </motion.div>
         </div>
       </div>
 
+      {/* On-demand Certificate Modal (PDF loads ONLY when user clicks a card) */}
       <AnimatePresence>
         {selectedImages && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedTitle}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={() => setSelectedImages(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-background/90 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-md sm:p-6"
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-5xl w-full max-h-[90vh] overflow-hidden rounded-xl bg-transparent flex items-center justify-center group"
+              className="group relative flex max-h-[90vh] w-full max-w-5xl items-center justify-center overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
             >
               <button
+                type="button"
+                aria-label="Close certificate preview"
                 onClick={() => setSelectedImages(null)}
-                className="absolute top-0 right-0 m-4 p-2 rounded-full bg-background/50 hover:bg-background backdrop-blur-md transition-colors z-20 border border-border/50 text-foreground"
+                className="absolute right-4 top-4 z-20 rounded-full border border-border bg-card/90 p-2 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-secondary"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" />
               </button>
-              
+
               {selectedImages.length > 1 && (
                 <>
                   <button
+                    type="button"
+                    aria-label="Previous certificate page"
                     onClick={handlePrev}
-                    className="absolute left-4 p-2 rounded-full bg-background/50 hover:bg-background backdrop-blur-md transition-colors z-20 border border-border/50 text-foreground opacity-0 group-hover:opacity-100"
+                    className="absolute left-4 z-20 rounded-full border border-border bg-card/90 p-2 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-secondary"
                   >
-                    <ChevronLeft className="w-6 h-6" />
+                    <ChevronLeft className="h-5 w-5" />
                   </button>
                   <button
+                    type="button"
+                    aria-label="Next certificate page"
                     onClick={handleNext}
-                    className="absolute right-4 p-2 rounded-full bg-background/50 hover:bg-background backdrop-blur-md transition-colors z-20 border border-border/50 text-foreground opacity-0 group-hover:opacity-100"
+                    className="absolute right-4 z-20 rounded-full border border-border bg-card/90 p-2 text-foreground shadow-sm backdrop-blur-md transition-colors hover:bg-secondary"
                   >
-                    <ChevronRight className="w-6 h-6" />
+                    <ChevronRight className="h-5 w-5" />
                   </button>
-                  
-                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-20 bg-background/50 backdrop-blur-md px-3 py-2 rounded-full border border-border/50 opacity-0 group-hover:opacity-100 transition-opacity">
+
+                  <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2 rounded-full border border-border bg-card/90 px-3 py-1.5 backdrop-blur-md">
                     {selectedImages.map((_, i) => (
-                      <div 
-                        key={i} 
-                        className={`w-2 h-2 rounded-full transition-colors ${i === currentIndex ? 'bg-primary' : 'bg-primary/30'}`}
+                      <span
+                        key={i}
+                        className={`h-2 w-2 rounded-full transition-colors ${
+                          i === currentIndex ? "bg-primary" : "bg-muted-foreground/30"
+                        }`}
                       />
                     ))}
                   </div>
                 </>
               )}
-              
-              <AnimatePresence mode="wait">
-                {selectedImages[currentIndex].endsWith(".pdf") ? (
-                  <motion.iframe
+
+              {selectedImages[currentIndex].endsWith(".pdf") ? (
+                <div className="relative h-[85vh] w-full bg-card">
+                  {!modalPdfLoaded && (
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 z-10 flex flex-col gap-4 bg-card p-8"
+                    >
+                      <Skeleton className="h-6 w-56 rounded-md" />
+                      <Skeleton className="h-full w-full rounded-xl" />
+                    </div>
+                  )}
+                  <iframe
                     key={currentIndex}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.2 }}
                     src={selectedImages[currentIndex]}
-                    title={`Certificate Detail ${currentIndex + 1}`}
-                    className="w-full h-[85vh] rounded-lg shadow-2xl bg-white"
+                    title={`${selectedTitle} (${currentIndex + 1})`}
+                    onLoad={() => setModalPdfLoaded(true)}
+                    className="h-full w-full bg-white"
                   />
-                ) : (
-                  <motion.img
+                </div>
+              ) : (
+                <div className="relative h-[82vh] w-full bg-background/50 p-4">
+                  <ImageWithSkeleton
                     key={currentIndex}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.2 }}
                     src={selectedImages[currentIndex]}
-                    alt={`Certificate Detail ${currentIndex + 1}`}
-                    className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+                    alt={`${selectedTitle} (${currentIndex + 1})`}
+                    fill
+                    sizes="90vw"
+                    quality={85}
+                    className="object-contain p-4"
                   />
-                )}
-              </AnimatePresence>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}
@@ -351,4 +491,3 @@ const Certificates = () => {
 };
 
 export default Certificates;
-

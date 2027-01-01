@@ -9,6 +9,7 @@ import {
   KeyboardEvent,
   MouseEvent,
 } from "react";
+import ImageWithSkeleton from "@/components/ImageWithSkeleton";
 import { gsap } from "gsap";
 
 export interface AccordionGalleryItem {
@@ -40,45 +41,22 @@ export interface AccordionGalleryProps {
   className?: string;
 }
 
-const DEFAULT_ITEMS: AccordionGalleryItem[] = [
-  {
-      image: "/gallery4.jpg",
-      label: "🥇1st Place Achievement – Innovatech Expo",
-    },
-    {
-      image: "/gallery2.jpeg",
-      label: "Sprint Review with Mentors",
-    },
-    {
-      image: "/gallery1.jpeg",
-      label: "With my fellow interns at FitAcademy",
-    },
-    {
-      image: "/gallery5.jpeg",
-      label: "A Day at FitAcademy",
-    },
-    {
-      image: "/gallery3.jpeg",
-      label: "Internship Moments with the Dishub Yogya Team",
-    },
-];
-
 const AccordionGallery = ({
-  items = DEFAULT_ITEMS,
+  items = [],
   defaultIndex = 2,
-  accentColor = "#ffffff",
-  overlayColor = "#060010",
+  accentColor = "#06b6d4",
+  overlayColor = "#0f172a",
   textColor = "#ffffff",
-  height = 460,
+  height = 320,
   gap = 10,
   radius = 16,
-  expandRatio = 0.52,
+  expandRatio = 0.5,
   orientation = "horizontal",
-  duration = 0.6,
+  duration = 0.55,
   ease = "power3.out",
-  parallax = 0.5,
-  tilt = 8,
-  stagger = 0.06,
+  parallax = 0.45,
+  tilt = 6,
+  stagger = 0.05,
   trigger = "hover",
   showLabels = true,
   grayscale = true,
@@ -96,7 +74,7 @@ const AccordionGallery = ({
   const vertical = orientation === "vertical";
   const count = items.length;
   const [active, setActive] = useState(
-    Math.min(Math.max(defaultIndex, 0), count - 1),
+    Math.min(Math.max(defaultIndex, 0), Math.max(count - 1, 0)),
   );
 
   const prefersReduced =
@@ -104,7 +82,7 @@ const AccordionGallery = ({
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
       : false;
 
-  const overlayBg = `linear-gradient(180deg, transparent 45%, color-mix(in srgb, ${overlayColor} 78%, transparent) 100%), color-mix(in srgb, ${overlayColor} calc(var(--ag-dim, 0.35) * 100%), transparent)`;
+  const overlayBg = `linear-gradient(180deg, transparent 48%, color-mix(in srgb, ${overlayColor} 82%, transparent) 100%), color-mix(in srgb, ${overlayColor} calc(var(--ag-dim, 0.3) * 100%), transparent)`;
 
   const applyLayout = useCallback(
     (animate: boolean) => {
@@ -147,7 +125,7 @@ const AccordionGallery = ({
               x: vertical ? 0 : isActive ? 0 : shift,
               y: vertical ? (isActive ? 0 : shift) : 0,
               "--ag-gray": gray,
-              "--ag-dim": isActive ? 0 : 0.35,
+              "--ag-dim": isActive ? 0 : 0.3,
               duration: dur,
               ease,
             },
@@ -261,18 +239,18 @@ const AccordionGallery = ({
         height: vertical ? `${Math.round(height * 1.6)}px` : `${height}px`,
       }}
       role="list"
-      aria-label="Image accordion gallery"
+      aria-label="Highlight moments photo gallery"
     >
       {items.map((item, i) => {
         const isActive = i === active;
         const Tag = (item.link ? "a" : "div") as "a";
         return (
           <Tag
-            key={i}
+            key={item.image}
             ref={(el: HTMLElement | null) => {
               panelRefs.current[i] = el;
             }}
-            className="group relative block min-w-0 min-h-0 flex-[1_1_0] cursor-pointer overflow-hidden bg-[#0a0713] no-underline outline-none [transform-style:preserve-3d] [transform-origin:center] [box-shadow:0_10px_30px_-18px_rgba(0,0,0,0.8)] focus-visible:[box-shadow:0_0_0_2px_var(--ag-accent),0_10px_30px_-18px_rgba(0,0,0,0.8)] max-[520px]:min-h-[84px] max-[520px]:!transform-none"
+            className="group relative block min-h-0 min-w-0 flex-[1_1_0] cursor-pointer overflow-hidden border border-border/60 bg-secondary no-underline shadow-card outline-none [transform-origin:center] [transform-style:preserve-3d] focus-visible:ring-2 focus-visible:ring-ring max-[520px]:min-h-[84px] max-[520px]:!transform-none"
             style={
               {
                 borderRadius: `${radius}px`,
@@ -295,18 +273,21 @@ const AccordionGallery = ({
                 ref={(el: HTMLElement | null) => {
                   mediaRefs.current[i] = el;
                 }}
-                className="absolute top-1/2 left-1/2 [filter:grayscale(var(--ag-gray,1))]"
+                className="absolute left-1/2 top-1/2 [filter:grayscale(var(--ag-gray,1))]"
                 style={{
                   width: vertical ? "100%" : "var(--ag-media-size, 320px)",
                   height: vertical ? "var(--ag-media-size, 320px)" : "100%",
                   willChange: "transform, filter",
                 }}
               >
-                <img
+                <ImageWithSkeleton
                   src={item.image}
-                  alt={item.alt || item.label || ""}
+                  alt={item.alt || item.label || "Portfolio gallery photo"}
+                  fill
+                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 55vw, 560px"
+                  quality={80}
                   draggable={false}
-                  className="block h-full w-full select-none object-cover [-webkit-user-drag:none]"
+                  className="block select-none object-cover [-webkit-user-drag:none]"
                 />
               </span>
               <span
@@ -324,17 +305,14 @@ const AccordionGallery = ({
                   ref={(el: HTMLElement | null) => {
                     barRefs.current[i] = el;
                   }}
-                  className="h-[26px] w-[3px] flex-none rounded-[3px] opacity-0"
-                  style={{
-                    background: accentColor,
-                    boxShadow: `0 0 12px color-mix(in srgb, ${accentColor} 60%, transparent)`,
-                  }}
+                  className="h-[24px] w-[3px] flex-none rounded-[3px] opacity-0"
+                  style={{ background: accentColor }}
                 />
                 <span
                   ref={(el: HTMLElement | null) => {
                     textRefs.current[i] = el;
                   }}
-                  className="overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1rem,1.4vw,1.4rem)] font-semibold tracking-[0.01em] opacity-0 [text-shadow:0_2px_14px_rgba(0,0,0,0.55)]"
+                  className="overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold tracking-tight opacity-0 [text-shadow:0_2px_12px_rgba(0,0,0,0.65)] sm:text-base"
                   style={{ color: textColor }}
                 >
                   {item.label}

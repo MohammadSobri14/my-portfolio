@@ -1,99 +1,117 @@
-import { Github, Linkedin, Mail, Heart } from "lucide-react";
+import Link from "next/link";
+import Image from "next/image";
+import { Github, Linkedin, Mail } from "lucide-react";
 
 const UpworkIcon = ({ className }: { className?: string }) => (
-  <img src="/upwork.png" alt="Upwork" className={`object-contain ${className || ""}`} />
+  <Image
+    src="/upwork.png"
+    alt="Upwork"
+    width={20}
+    height={20}
+    className={`object-contain ${className || ""}`}
+  />
 );
 
 const Footer = () => {
   return (
-    <footer className="py-12 px-6 md:px-12 bg-background border-t border-primary/20">
+    <footer className="border-t border-border bg-background px-6 py-12 md:px-12">
       <div className="container mx-auto max-w-6xl">
-        <div className="grid md:grid-cols-3 gap-8 mb-8">
+        <div className="mb-8 grid gap-8 md:grid-cols-3">
           <div>
-            <h3 className="text-xl font-bold mb-4 bg-gradient-primary bg-clip-text text-transparent">
+            <h3 className="mb-3 text-xl font-semibold text-foreground">
               Mohammad Sobri
             </h3>
-            <p className="text-sm text-muted-foreground">
-              Web Developer crafting beautiful digital experiences
+            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+              Web Developer building modern, responsive, and scalable digital
+              applications.
             </p>
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4">Quick Links</h4>
-            <nav className="space-y-2">
-              <a
-                href="#"
-                className="block text-sm text-muted-foreground hover:text-primary transition-colors"
+            <h4 className="mb-4 text-sm font-semibold text-foreground">
+              Quick Links
+            </h4>
+            <nav aria-label="Footer navigation" className="space-y-2">
+              <Link
+                href="/"
+                className="block text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 Home
-              </a>
-              <a
-                href="#about"
-                className="block text-sm text-muted-foreground hover:text-primary transition-colors"
+              </Link>
+              <Link
+                href="/#about"
+                className="block text-sm text-muted-foreground transition-colors hover:text-primary"
               >
-                About
-              </a>
-              <a
-                href="#experience"
-                className="block text-sm text-muted-foreground hover:text-primary transition-colors"
+                About &amp; Tech Stack
+              </Link>
+              <Link
+                href="/#experience"
+                className="block text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 Experience
-              </a>
-              <a
-                href="#certificates"
-                className="block text-sm text-muted-foreground hover:text-primary transition-colors"
+              </Link>
+              <Link
+                href="/#certificates"
+                className="block text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 Certificates
-              </a>
-              <a
-                href="#projects"
-                className="block text-sm text-muted-foreground hover:text-primary transition-colors"
+              </Link>
+              <Link
+                href="/#projects"
+                className="block text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 Projects
-              </a>
+              </Link>
             </nav>
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4">Connect</h4>
+            <h4 className="mb-4 text-sm font-semibold text-foreground">
+              Connect
+            </h4>
             <div className="flex gap-3">
               <a
                 href="https://www.linkedin.com/in/mohammad-sobri-804a55265"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 bg-secondary hover:bg-primary/20 rounded-full transition-all duration-300 hover:scale-110"
+                aria-label="LinkedIn"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary"
               >
-                <Linkedin className="h-5 w-5" />
+                <Linkedin className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
                 href="https://github.com/MohammadSobri14"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 bg-secondary hover:bg-primary/20 rounded-full transition-all duration-300 hover:scale-110"
+                aria-label="GitHub"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary"
               >
-                <Github className="h-5 w-5" />
+                <Github className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
                 href="mailto:sobrimuhammad19@gmail.com"
-                className="p-2 bg-secondary hover:bg-primary/20 rounded-full transition-all duration-300 hover:scale-110"
+                aria-label="Email"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary"
               >
-                <Mail className="h-5 w-5" />
+                <Mail className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
                 href="https://www.upwork.com/freelancers/~01ef4ca7f6b610c5df"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 bg-secondary hover:bg-primary/20 rounded-full transition-all duration-300 hover:scale-110"
+                aria-label="Upwork"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50"
               >
-                <UpworkIcon className="h-5 w-5" />
+                <UpworkIcon className="h-4 w-4" />
               </a>
             </div>
           </div>
         </div>
 
-        <div className="pt-8 border-t border-primary/20 flex flex-col sm:flex-row justify-center items-center gap-4">
+        <div className="flex flex-col items-center justify-center gap-4 border-t border-border pt-8 sm:flex-row">
           <p className="text-sm text-muted-foreground">
-            © 2026 Mohammad Sobri. All rights reserved.
+            &copy; {new Date().getFullYear()} Mohammad Sobri. All rights
+            reserved.
           </p>
         </div>
       </div>

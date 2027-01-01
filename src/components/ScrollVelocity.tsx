@@ -1,4 +1,6 @@
-import React, { useRef, useLayoutEffect, useState } from "react";
+"use client";
+
+import React, { useRef, useLayoutEffect, useEffect, useState } from "react";
 import {
   motion,
   useScroll,
@@ -7,6 +9,7 @@ import {
   useMotionValue,
   useVelocity,
   useAnimationFrame,
+  useReducedMotion,
 } from "motion/react";
 
 interface VelocityMapping {
@@ -27,6 +30,7 @@ interface VelocityTextProps {
   scrollerClassName?: string;
   parallaxStyle?: React.CSSProperties;
   scrollerStyle?: React.CSSProperties;
+  isActive: boolean;
 }
 
 interface ScrollVelocityProps {
@@ -63,112 +67,136 @@ function useElementWidth<T extends HTMLElement>(
   return width;
 }
 
-export const ScrollVelocity: React.FC<ScrollVelocityProps> = ({
+function wrap(min: number, max: number, v: number): number {
+  const range = max - min;
+  const mod = (((v - min) % range) + range) % range;
+  return mod + min;
+}
+
+function VelocityText({
+  children,
+  baseVelocity,
   scrollContainerRef,
-  texts = [],
-  velocity = 100,
   className = "",
   damping = 50,
   stiffness = 400,
   numCopies = 6,
   velocityMapping = { input: [0, 1000], output: [0, 5] },
+  parallaxClassName = "",
+  scrollerClassName = "",
+  parallaxStyle,
+  scrollerStyle,
+  isActive,
+}: VelocityTextProps) {
+  const prefersReduced = useReducedMotion();
+  const baseX = useMotionValue(0);
+  const scrollOptions = scrollContainerRef
+    ? { container: scrollContainerRef }
+    : {};
+  const { scrollY } = useScroll(scrollOptions);
+  const scrollVelocity = useVelocity(scrollY);
+  const smoothVelocity = useSpring(scrollVelocity, {
+    damping,
+    stiffness,
+  });
+  const velocityFactor = useTransform(
+    smoothVelocity,
+    velocityMapping.input,
+    velocityMapping.output,
+    { clamp: false },
+  );
+
+  const copyRef = useRef<HTMLSpanElement>(null);
+  const copyWidth = useElementWidth(copyRef);
+
+  const x = useTransform(baseX, (v) => {
+    if (copyWidth === 0) return "0px";
+    return `${wrap(-copyWidth, 0, v)}px`;
+  });
+
+  const directionFactor = useRef<number>(1);
+  useAnimationFrame((_, delta) => {
+    if (!isActive || prefersReduced) return;
+
+    let moveBy = directionFactor.current * baseVelocity * (delta / 1000);
+    if (velocityFactor.get() < 0) {
+      directionFactor.current = -1;
+    } else if (velocityFactor.get() > 0) {
+      directionFactor.current = 1;
+    }
+
+    moveBy += directionFactor.current * moveBy * velocityFactor.get();
+    baseX.set(baseX.get() + moveBy);
+  });
+
+  const spans = [];
+  for (let i = 0; i < numCopies; i++) {
+    spans.push(
+      <span
+        className={`flex-shrink-0 ${className}`}
+        key={i}
+        ref={i === 0 ? copyRef : null}
+      >
+        {children}
+      </span>,
+    );
+  }
+
+  return (
+    <div
+      className={`${parallaxClassName} relative overflow-hidden`}
+      style={parallaxStyle}
+    >
+      <motion.div
+        className={`${scrollerClassName} flex whitespace-nowrap text-center font-sans text-4xl font-semibold tracking-[-0.03em] md:text-[4.5rem] md:leading-[4.75rem]`}
+        style={{ x, ...scrollerStyle }}
+      >
+        {spans}
+      </motion.div>
+    </div>
+  );
+}
+
+export const ScrollVelocity: React.FC<ScrollVelocityProps> = ({
+  scrollContainerRef,
+  texts = [],
+  velocity = 80,
+  className = "",
+  damping = 50,
+  stiffness = 400,
+  numCopies = 6,
+  velocityMapping = { input: [0, 1000], output: [0, 4] },
   parallaxClassName,
   scrollerClassName,
   parallaxStyle,
   scrollerStyle,
 }) => {
-  function VelocityText({
-    children,
-    baseVelocity = velocity,
-    scrollContainerRef,
-    className = "",
-    damping,
-    stiffness,
-    numCopies,
-    velocityMapping,
-    parallaxClassName,
-    scrollerClassName,
-    parallaxStyle,
-    scrollerStyle,
-  }: VelocityTextProps) {
-    const baseX = useMotionValue(0);
-    const scrollOptions = scrollContainerRef
-      ? { container: scrollContainerRef }
-      : {};
-    const { scrollY } = useScroll(scrollOptions);
-    const scrollVelocity = useVelocity(scrollY);
-    const smoothVelocity = useSpring(scrollVelocity, {
-      damping: damping ?? 50,
-      stiffness: stiffness ?? 400,
-    });
-    const velocityFactor = useTransform(
-      smoothVelocity,
-      velocityMapping?.input || [0, 1000],
-      velocityMapping?.output || [0, 5],
-      { clamp: false },
+  const sectionRef = useRef<HTMLElement>(null);
+  const [isVisible, setIsVisible] = useState(true);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsVisible(entries[0]?.isIntersecting ?? false);
+      },
+      { threshold: 0.01 },
     );
-
-    const copyRef = useRef<HTMLSpanElement>(null);
-    const copyWidth = useElementWidth(copyRef);
-
-    function wrap(min: number, max: number, v: number): number {
-      const range = max - min;
-      const mod = (((v - min) % range) + range) % range;
-      return mod + min;
-    }
-
-    const x = useTransform(baseX, (v) => {
-      if (copyWidth === 0) return "0px";
-      return `${wrap(-copyWidth, 0, v)}px`;
-    });
-
-    const directionFactor = useRef<number>(1);
-    useAnimationFrame((t, delta) => {
-      let moveBy = directionFactor.current * baseVelocity * (delta / 1000);
-
-      if (velocityFactor.get() < 0) {
-        directionFactor.current = -1;
-      } else if (velocityFactor.get() > 0) {
-        directionFactor.current = 1;
-      }
-
-      moveBy += directionFactor.current * moveBy * velocityFactor.get();
-      baseX.set(baseX.get() + moveBy);
-    });
-
-    const spans = [];
-    for (let i = 0; i < numCopies!; i++) {
-      spans.push(
-        <span
-          className={`flex-shrink-0 ${className}`}
-          key={i}
-          ref={i === 0 ? copyRef : null}
-        >
-          {children}
-        </span>,
-      );
-    }
-
-    return (
-      <div
-        className={`${parallaxClassName} relative overflow-hidden`}
-        style={parallaxStyle}
-      >
-        <motion.div
-          className={`${scrollerClassName} flex whitespace-nowrap text-center font-sans text-4xl font-bold tracking-[-0.02em] drop-shadow md:text-[5rem] md:leading-[5rem]`}
-          style={{ x, ...scrollerStyle }}
-        >
-          {spans}
-        </motion.div>
-      </div>
-    );
-  }
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <section>
-      {texts.map((text: string, index: number) => (
+    <section
+      ref={sectionRef}
+      aria-hidden="true"
+      className="select-none border-y border-border/60 bg-background py-6"
+    >
+      {texts.map((text, index) => (
         <VelocityText
-          key={index}
+          key={text}
           className={className}
           baseVelocity={index % 2 !== 0 ? -velocity : velocity}
           scrollContainerRef={scrollContainerRef}
@@ -180,8 +208,9 @@ export const ScrollVelocity: React.FC<ScrollVelocityProps> = ({
           scrollerClassName={scrollerClassName}
           parallaxStyle={parallaxStyle}
           scrollerStyle={scrollerStyle}
+          isActive={isVisible}
         >
-          {text}&nbsp;
+          {text}&nbsp;&nbsp;
         </VelocityText>
       ))}
     </section>
