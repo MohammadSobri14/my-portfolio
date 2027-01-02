@@ -7,13 +7,33 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies & Build Outputs
 node_modules
 dist
 dist-ssr
 .next
-*.local
+out
+coverage
+playwright-report
+test-results
+tsconfig.tsbuildinfo
 
-# Editor directories and files
+# Environment & Sensitive Files
+.env
+.env.*
+.env.local
+.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cert
+secrets.*
+credentials.json
+
+# Editor & Local Tooling
 .vscode/*
 !.vscode/extensions.json
 .idea

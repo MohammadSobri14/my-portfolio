@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fetchSyncedSpotifyPlaylist,
+  mapSpotifyEmbedEntity,
   mapSpotifyPlaylistResponse,
   parseSpotifyPlaylistId,
 } from "@/lib/spotify";
@@ -94,6 +95,41 @@ describe("Spotify Playlist Live Sync helpers", () => {
     expect(result.tracks[1].durationHint).toBe("5:16");
     expect(result.tracks[1].youtubeId).toBeUndefined();
     expect(result.tracks[1].palette.from).toMatch(/^#/);
+  });
+
+  it("maps public Spotify embed __NEXT_DATA__ tracks cleanly (including NBSP artist separators)", () => {
+    const result = mapSpotifyEmbedEntity(
+      {
+        name: "Fav",
+        trackList: [
+          {
+            uri: "spotify:track:0RGxQocQrEo7hMEaGNSlSg",
+            title: "Sway",
+            subtitle: "COLORCODE,\u00a0Sekar Agny",
+            duration: 248000,
+          },
+          {
+            uri: "spotify:track:3hEfpBHxgieRLz4t3kLNEg",
+            title: "About You",
+            subtitle: "The 1975",
+            duration: 326490,
+          },
+        ],
+      },
+      "4wN3oN7KkKrMNAyg1EMfgg",
+    );
+
+    expect(result.synced).toBe(true);
+    expect(result.playlistName).toBe("Fav");
+    expect(result.playlistUrl).toBe(
+      "https://open.spotify.com/playlist/4wN3oN7KkKrMNAyg1EMfgg",
+    );
+    expect(result.tracks).toHaveLength(2);
+    expect(result.tracks[0].artist).toBe("COLORCODE, Sekar Agny");
+    expect(result.tracks[0].youtubeId).toBe("3EszkD0Wwp8");
+    expect(result.tracks[0].durationHint).toBe("4:08");
+    expect(result.tracks[1].youtubeId).toBe("tGv7CUutzqU");
+    expect(result.tracks[1].durationHint).toBe("5:26");
   });
 
   it("falls back cleanly to static curated tracks when Spotify env vars are unset", async () => {

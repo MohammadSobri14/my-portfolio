@@ -47,6 +47,17 @@ export interface SpotifyPlaylistApiResponse {
   items?: SpotifyPlaylistItemEntry[];
 }
 
+export interface SpotifyEmbedEntity {
+  id?: string;
+  name?: string;
+  trackList?: Array<{
+    uri?: string;
+    title?: string;
+    subtitle?: string;
+    duration?: number;
+  }>;
+}
+
 const SPOTIFY_TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token";
 const SPOTIFY_API_BASE = "https://api.spotify.com/v1";
 
@@ -172,6 +183,116 @@ export function mapSpotifyPlaylistResponse(
   };
 }
 
+/**
+ * Pure mapper converting Spotify's public embed __NEXT_DATA__ entity into MusicTrack entries.
+ * Works for any public playlist without requiring a Spotify Premium Developer App subscription.
+ */
+export function mapSpotifyEmbedEntity(
+  entity: SpotifyEmbedEntity,
+  playlistId: string,
+): SyncedPlaylistPayload {
+  const rawList = entity.trackList ?? [];
+  const mapped: MusicTrack[] = [];
+  const seenIds = new Set<string>();
+
+  for (const item of rawList) {
+    const title = item.title?.replace(/\u00a0/g, " ").trim();
+    if (!title) continue;
+
+    const artist =
+      item.subtitle?.replace(/\u00a0/g, " ").trim() || "Unknown Artist";
+    const primaryArtist = artist.split(",")[0]?.trim() || artist;
+    const trackIdMatch = /spotify:track:([A-Za-z0-9]+)/i.exec(item.uri ?? "");
+    const spotifyTrackId = trackIdMatch?.[1];
+    const pinned = findPinnedTrack(spotifyTrackId, title, artist);
+
+    const slug = pinned?.id ?? slugifyTrackKey(title, primaryArtist);
+    const id = spotifyTrackId ?? slug;
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const durationSec =
+      typeof item.duration === "number" && item.duration > 0
+        ? item.duration / 1000
+        : 0;
+
+    mapped.push({
+      id,
+      spotifyTrackId: spotifyTrackId ?? pinned?.spotifyTrackId,
+      title,
+      artist,
+      album: pinned?.album ?? "",
+      localSrc: pinned?.localSrc ?? `/music/${slug}.mp3`,
+      youtubeId: pinned?.youtubeId,
+      youtubeFallbackId: pinned?.youtubeFallbackId,
+      artworkUrl: null,
+      itunesQuery: `${title} ${primaryArtist}`,
+      artistMatch: primaryArtist.toLowerCase(),
+      spotifyUrl: spotifyTrackId
+        ? `https://open.spotify.com/track/${spotifyTrackId}`
+        : pinned?.spotifyUrl ??
+          `https://open.spotify.com/search/${encodeURIComponent(
+            `${primaryArtist} ${title}`,
+          )}`,
+      palette: pinned?.palette ?? generateTrackPalette(id),
+      durationHint:
+        durationSec > 0
+          ? formatAudioTime(durationSec)
+          : pinned?.durationHint ?? "3:30",
+    });
+  }
+
+  return {
+    synced: mapped.length > 0,
+    playlistName: entity.name?.trim() || "Spotify Playlist",
+    playlistUrl: `https://open.spotify.com/playlist/${playlistId}`,
+    tracks: mapped.length > 0 ? mapped : [...SPOTIFY_PLAYLIST_TRACKS],
+  };
+}
+
+async function fetchPublicSpotifyEmbedPlaylist(
+  playlistId: string,
+): Promise<SyncedPlaylistPayload | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5500);
+
+  try {
+    const res = await fetch(
+      `https://open.spotify.com/embed/playlist/${encodeURIComponent(playlistId)}`,
+      {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          Accept: "text/html",
+        },
+        next: { revalidate: 60 },
+        signal: controller.signal,
+      },
+    );
+
+    if (!res.ok) return null;
+    const html = await res.text();
+    const match =
+      /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/i.exec(
+        html,
+      );
+    if (!match?.[1]) return null;
+
+    const nextData = JSON.parse(match[1]) as {
+      props?: { pageProps?: { state?: { data?: { entity?: SpotifyEmbedEntity } } } };
+    };
+    const entity = nextData?.props?.pageProps?.state?.data?.entity;
+    if (!entity?.trackList?.length) return null;
+
+    const mapped = mapSpotifyEmbedEntity(entity, playlistId);
+    return mapped.synced ? mapped : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function isSpotifySyncConfigured(): boolean {
   return Boolean(
     process.env.SPOTIFY_CLIENT_ID &&
@@ -256,34 +377,43 @@ export async function fetchSyncedSpotifyPlaylist(
   const playlistId = parseSpotifyPlaylistId(process.env.SPOTIFY_PLAYLIST_ID);
   if (!playlistId) return fallback;
 
+  // Tier 1: Official Spotify Web API (supports Private playlists when app owner has Premium)
   const accessToken = overrideAccessToken ?? (await getSpotifyAccessToken());
-  if (!accessToken) return fallback;
+  if (accessToken) {
+    const fields =
+      "id,name,external_urls(spotify),tracks.items(track(id,name,duration_ms,is_local,external_urls(spotify),artists(name),album(name,images)))";
+    const url = `${SPOTIFY_API_BASE}/playlists/${encodeURIComponent(
+      playlistId,
+    )}?fields=${encodeURIComponent(fields)}`;
 
-  const fields =
-    "id,name,external_urls(spotify),tracks.items(track(id,name,duration_ms,is_local,external_urls(spotify),artists(name),album(name,images)))";
-  const url = `${SPOTIFY_API_BASE}/playlists/${encodeURIComponent(
-    playlistId,
-  )}?fields=${encodeURIComponent(fields)}`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5500);
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5500);
+    try {
+      const res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: "application/json",
+        },
+        next: { revalidate: 60 },
+        signal: controller.signal,
+      });
 
-  try {
-    const res = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-      },
-      next: { revalidate: 60 },
-      signal: controller.signal,
-    });
-
-    if (!res.ok) return fallback;
-    const data = (await res.json()) as SpotifyPlaylistApiResponse;
-    return mapSpotifyPlaylistResponse(data);
-  } catch {
-    return fallback;
-  } finally {
-    clearTimeout(timeout);
+      if (res.ok) {
+        const data = (await res.json()) as SpotifyPlaylistApiResponse;
+        const mapped = mapSpotifyPlaylistResponse(data);
+        if (mapped.synced) return mapped;
+      }
+    } catch {
+      // Fall through to public embed sync
+    } finally {
+      clearTimeout(timeout);
+    }
   }
+
+  // Tier 2: Public Spotify Embed Sync (works without Spotify Premium subscription)
+  const embedPayload = await fetchPublicSpotifyEmbedPlaylist(playlistId);
+  if (embedPayload) return embedPayload;
+
+  return fallback;
 }

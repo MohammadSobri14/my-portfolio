@@ -59,6 +59,7 @@ export function slugifyTrackKey(title: string, artist: string): string {
 export const SPOTIFY_PLAYLIST_TRACKS: readonly MusicTrack[] = [
   {
     id: "sway-colorcode",
+    spotifyTrackId: "0RGxQocQrEo7hMEaGNSlSg",
     title: "Sway",
     artist: "Colorcode",
     album: "Constant Change",
@@ -67,13 +68,13 @@ export const SPOTIFY_PLAYLIST_TRACKS: readonly MusicTrack[] = [
     youtubeFallbackId: "8c9fB6ceUaU",
     itunesQuery: "Sway Colorcode",
     artistMatch: "colorcode",
-    spotifyUrl: "https://open.spotify.com/search/Colorcode%20Sway",
+    spotifyUrl: "https://open.spotify.com/track/0RGxQocQrEo7hMEaGNSlSg",
     palette: {
       from: "#d97706",
       to: "#78350f",
       accent: "#fbbf24",
     },
-    durationHint: "3:48",
+    durationHint: "4:08",
   },
   {
     id: "about-you-the-1975",

@@ -94,6 +94,14 @@ describe("<MusicPlayer /> Floating Collapsible Mini-Dock", () => {
       "href",
       expect.stringMatching(/^https:\/\/open\.spotify\.com\//),
     );
+
+    // Clicking outside the dock closes the expanded playlist card
+    await user.click(document.body);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", { name: /playlist and volume controls/i }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("automatically updates tracklist when /api/spotify/playlist returns a live synced playlist", async () => {

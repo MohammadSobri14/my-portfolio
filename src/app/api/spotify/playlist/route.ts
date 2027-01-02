@@ -1,6 +1,6 @@
 import { fetchSyncedSpotifyPlaylist } from "@/lib/spotify";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const payload = await fetchSyncedSpotifyPlaylist();

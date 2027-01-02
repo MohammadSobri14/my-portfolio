@@ -207,6 +207,20 @@ test.describe("Portfolio Production E2E & Performance Guardrails", () => {
   test("renders persistent floating Spotify Music Mini-Dock with all 6 tracks and ElasticSlider volume across routes", async ({
     page,
   }) => {
+    // Isolate fallback 6-track test from live personal Spotify playlist edits in .env.local
+    await page.route("**/api/spotify/playlist", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          synced: false,
+          playlistName: "Spotify Picks",
+          playlistUrl: null,
+          tracks: [],
+        }),
+      });
+    });
+
     await page.goto("/");
 
     const dock = page.getByRole("complementary", {

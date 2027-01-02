@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { VolumeHighIcon, VolumeLowIcon } from "@hugeicons/core-free-icons";
@@ -42,7 +48,12 @@ interface VinylDiscProps {
   size: "sm" | "md";
 }
 
-function VinylDisc({ track, artworkUrl, isPlaying, size }: VinylDiscProps) {
+const VinylDisc = memo(function VinylDisc({
+  track,
+  artworkUrl,
+  isPlaying,
+  size,
+}: VinylDiscProps) {
   const dimensions = size === "sm" ? "h-8 w-8" : "h-12 w-12";
   const spindle = size === "sm" ? "h-2 w-2" : "h-3 w-3";
 
@@ -72,34 +83,66 @@ function VinylDisc({ track, artworkUrl, isPlaying, size }: VinylDiscProps) {
       />
     </div>
   );
-}
+});
 
-const EqualizerBars = ({ active }: { active: boolean }) => (
-  <span
-    className="inline-flex h-3 items-end gap-[2px]"
-    aria-hidden="true"
-  >
+const EqualizerBars = memo(function EqualizerBars({
+  active,
+}: {
+  active: boolean;
+}) {
+  return (
     <span
-      className={`w-[2px] rounded-full bg-primary ${
-        active ? "music-eq-bar-1 h-full" : "h-1 opacity-40"
-      }`}
-    />
-    <span
-      className={`w-[2px] rounded-full bg-primary ${
-        active ? "music-eq-bar-2 h-full" : "h-2 opacity-40"
-      }`}
-    />
-    <span
-      className={`w-[2px] rounded-full bg-primary ${
-        active ? "music-eq-bar-3 h-full" : "h-1.5 opacity-40"
-      }`}
-    />
-  </span>
-);
+      className="inline-flex h-3 items-end gap-[2px]"
+      aria-hidden="true"
+    >
+      <span
+        className={`w-[2px] rounded-full bg-primary ${
+          active ? "music-eq-bar-1 h-full" : "h-1 opacity-40"
+        }`}
+      />
+      <span
+        className={`w-[2px] rounded-full bg-primary ${
+          active ? "music-eq-bar-2 h-full" : "h-2 opacity-40"
+        }`}
+      />
+      <span
+        className={`w-[2px] rounded-full bg-primary ${
+          active ? "music-eq-bar-3 h-full" : "h-1.5 opacity-40"
+        }`}
+      />
+    </span>
+  );
+});
 
 export default function MusicPlayer() {
   const prefersReduced = useReducedMotion();
   const [isExpanded, setIsExpanded] = useState(false);
+  const dockRef = useRef<HTMLElement | null>(null);
+
+  // Close expanded playlist card on outside click or Escape key (only attached while expanded)
+  useEffect(() => {
+    if (!isExpanded) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (dockRef.current && target && !dockRef.current.contains(target)) {
+        setIsExpanded(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsExpanded(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isExpanded]);
 
   const {
     tracks,
@@ -158,6 +201,7 @@ export default function MusicPlayer() {
 
   return (
     <aside
+      ref={dockRef}
       aria-label="Spotify playlist music player"
       className={dockPositionClass}
     >
