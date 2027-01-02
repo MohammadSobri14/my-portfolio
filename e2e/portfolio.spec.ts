@@ -62,7 +62,7 @@ test.describe("Portfolio Production E2E & Performance Guardrails", () => {
     expect(cvResponse.headers()["content-type"]).toContain("pdf");
   });
 
-  test("groups all 29 tech stack skills into Frontend, Backend, and Tools with working category filters", async ({
+  test("groups all 30 tech stack skills into Frontend, Backend, and Tools with working category filters", async ({
     page,
   }) => {
     await page.goto("/");
@@ -83,6 +83,7 @@ test.describe("Portfolio Production E2E & Performance Guardrails", () => {
     // Spot-check skills across all 3 categories including Golang, Supabase, and AI tools
     for (const skillName of [
       "Next.js",
+      "Vue.js",
       "Flutter",
       "Tailwind CSS",
       "Bootstrap",

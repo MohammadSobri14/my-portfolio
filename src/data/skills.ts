@@ -27,6 +27,12 @@ export const SKILL_GROUPS: SkillGroup[] = [
         role: "React Full-Stack Framework",
       },
       {
+        name: "Vue.js",
+        category: "frontend",
+        iconKey: "vue",
+        role: "Progressive JavaScript Framework",
+      },
+      {
         name: "Flutter",
         category: "frontend",
         iconKey: "flutter",
@@ -218,4 +224,31 @@ export const ALL_SKILLS: SkillItem[] = SKILL_GROUPS.flatMap(
 
 export function getSkillsByCategory(category: SkillCategory): SkillItem[] {
   return SKILL_GROUPS.find((g) => g.id === category)?.skills ?? [];
+}
+
+const SKILL_ICON_ALIASES: Record<string, string> = {
+  vue: "vue",
+  "vue.js": "vue",
+  vuejs: "vue",
+  next: "nextjs",
+  "next.js": "nextjs",
+  tailwind: "tailwindcss",
+  "tailwind css": "tailwindcss",
+  nlp: "nlp",
+  "mobile ui": "mobileui",
+  "ui/ux": "uiux",
+  prototyping: "prototyping",
+};
+
+const SKILL_NAME_TO_ICON_KEY = new Map<string, string>(
+  ALL_SKILLS.map((skill) => [skill.name.toLowerCase(), skill.iconKey]),
+);
+
+export function getSkillIconKey(skillName: string): string {
+  const normalized = skillName.trim().toLowerCase();
+  return (
+    SKILL_NAME_TO_ICON_KEY.get(normalized) ??
+    SKILL_ICON_ALIASES[normalized] ??
+    normalized
+  );
 }

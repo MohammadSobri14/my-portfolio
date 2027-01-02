@@ -3,12 +3,15 @@ import {
   SKILL_GROUPS,
   ALL_SKILLS,
   getSkillsByCategory,
+  getSkillIconKey,
 } from "@/data/skills";
+import { PROJECTS } from "@/data/projects";
 import { SKILL_ICON_KEYS } from "@/components/SkillIcon";
 
 const EXPECTED_SKILLS = [
   "Laravel",
   "Next.js",
+  "Vue.js",
   "Flask",
   "Golang",
   "Supabase",
@@ -39,17 +42,17 @@ const EXPECTED_SKILLS = [
 ];
 
 describe("Tech Stack Data Contract", () => {
-  it("contains all 29 requested skills with zero omissions and zero duplicates", () => {
+  it("contains all 30 requested skills with zero omissions and zero duplicates", () => {
     const actualNames = ALL_SKILLS.map((s) => s.name);
-    expect(actualNames).toHaveLength(29);
-    expect(new Set(actualNames).size).toBe(29);
+    expect(actualNames).toHaveLength(30);
+    expect(new Set(actualNames).size).toBe(30);
 
     for (const expected of EXPECTED_SKILLS) {
       expect(actualNames).toContain(expected);
     }
   });
 
-  it("groups skills strictly into Frontend (4), Backend (11), and Tools (14)", () => {
+  it("groups skills strictly into Frontend (5), Backend (11), and Tools (14)", () => {
     expect(SKILL_GROUPS.map((g) => g.id)).toEqual([
       "frontend",
       "backend",
@@ -63,12 +66,13 @@ describe("Tech Stack Data Contract", () => {
     expect(frontendNames).toEqual(
       expect.arrayContaining([
         "Next.js",
+        "Vue.js",
         "Flutter",
         "Tailwind CSS",
         "Bootstrap",
       ]),
     );
-    expect(frontendNames).toHaveLength(4);
+    expect(frontendNames).toHaveLength(5);
 
     expect(backendNames).toEqual(
       expect.arrayContaining([
@@ -113,6 +117,26 @@ describe("Tech Stack Data Contract", () => {
       expect(SKILL_ICON_KEYS.has(skill.iconKey)).toBe(true);
       expect(skill.iconKey).not.toContain("http");
       expect(skill.iconKey).not.toContain("skillicons.dev");
+    }
+  });
+
+  it("maps every project tag and tech stack entry to a registered local skill icon", () => {
+    for (const project of PROJECTS) {
+      const labels = [
+        ...project.tags,
+        ...(project.techStack.frontend ?? []),
+        ...(project.techStack.backend ?? []),
+        ...(project.techStack.database ?? []),
+        ...(project.techStack.tools ?? []),
+      ];
+
+      for (const label of labels) {
+        const key = getSkillIconKey(label);
+        expect(
+          SKILL_ICON_KEYS.has(key),
+          `Missing icon mapping for project "${project.slug}" label "${label}" (resolved key: "${key}")`,
+        ).toBe(true);
+      }
     }
   });
 });

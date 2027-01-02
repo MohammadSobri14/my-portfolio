@@ -32,6 +32,13 @@ describe("ProjectDetailView Component Contract", () => {
     expect(screen.getByText(mavoka.role)).toBeInTheDocument();
     expect(screen.getByText(mavoka.overview)).toBeInTheDocument();
 
+    // Skill badges in Core Stack and Technical Stack render inline SVG logos
+    const nextBadges = screen.getAllByText("Next.js");
+    expect(nextBadges.length).toBeGreaterThanOrEqual(2);
+    for (const badge of nextBadges) {
+      expect(badge.parentElement?.querySelector("svg")).not.toBeNull();
+    }
+
     // Optional diagrams section must NOT appear when project.diagrams is empty/undefined
     expect(
       screen.queryByRole("heading", { name: /system design & diagrams/i }),

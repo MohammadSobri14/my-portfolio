@@ -9,6 +9,7 @@ import {
   type SkillCategory,
 } from "@/data/skills";
 import { SkillIcon } from "./SkillIcon";
+import ScrollReveal from "./ScrollReveal";
 import { EASE_OUT_EXPO } from "@/lib/animations";
 
 type FilterValue = "all" | SkillCategory;
@@ -51,16 +52,48 @@ export default function TechStackSection() {
       : SKILL_GROUPS.filter((g) => g.id === activeFilter);
 
   return (
-    <div id="tech-stack" className="w-full pt-8 text-left">
+    <div id="tech-stack" className="w-full scroll-mt-24 pt-8 text-left">
       <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h3 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Tech Stack &amp; Tools
-          </h3>
-          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
+          <ScrollReveal
+            as="h3"
+            mode="scrub"
+            splitBy="words"
+            effect="fade"
+            stagger={0.06}
+            smoothing={0.85}
+            baseOpacity={0.1}
+            baseRotation={2}
+            baseOffset={12}
+            enableBlur={true}
+            blurStrength={3}
+            highlightColor="hsl(var(--primary))"
+            rotationEnd="center 65%"
+            wordAnimationEnd="center 65%"
+            textClassName="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+          >
+            Tech Stack & Tools
+          </ScrollReveal>
+          <ScrollReveal
+            as="p"
+            mode="scrub"
+            splitBy="words"
+            effect="fade"
+            stagger={0.035}
+            smoothing={0.85}
+            baseOpacity={0.12}
+            baseRotation={1}
+            baseOffset={8}
+            enableBlur={false}
+            highlightColor={null}
+            rotationEnd="center 68%"
+            wordAnimationEnd="center 68%"
+            containerClassName="mt-1.5 max-w-xl"
+            textClassName="text-sm font-normal text-muted-foreground"
+          >
             Organized across Frontend, Backend, and Development Tools I use to
             ship reliable applications.
-          </p>
+          </ScrollReveal>
         </div>
 
         {/* Category Filter Pills */}

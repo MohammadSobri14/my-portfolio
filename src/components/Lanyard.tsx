@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, extend, useFrame } from "@react-three/fiber";
 import {
   useGLTF,
@@ -39,6 +39,8 @@ export default function Lanyard({
   fov = 20,
   transparent = true,
 }: LanyardProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(true);
   const [isMobile, setIsMobile] = useState<boolean>(
     () => typeof window !== "undefined" && window.innerWidth < 768,
   );
@@ -49,21 +51,47 @@ export default function Lanyard({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsVisible(entries[0]?.isIntersecting ?? true);
+      },
+      { threshold: 0.01 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="relative z-0 w-full h-full flex justify-center items-center">
+    <div
+      ref={containerRef}
+      className="relative z-0 flex h-full w-full items-center justify-center"
+    >
       <Canvas
+        frameloop={isVisible ? "always" : "never"}
         camera={{ position, fov }}
-        dpr={[1, isMobile ? 1.5 : 2]}
-        gl={{ alpha: transparent }}
+        dpr={[1, 1.25]}
+        gl={{
+          alpha: transparent,
+          antialias: true,
+          powerPreference: "high-performance",
+        }}
         onCreated={({ gl }) =>
           gl.setClearColor(new THREE.Color(0x000000), transparent ? 0 : 1)
         }
       >
         <ambientLight intensity={Math.PI} />
-        <Physics gravity={gravity} timeStep={isMobile ? 1 / 30 : 1 / 60}>
+        <Physics
+          paused={!isVisible}
+          gravity={gravity}
+          timeStep={isMobile ? 1 / 30 : 1 / 45}
+        >
           <Band isMobile={isMobile} />
         </Physics>
-        <Environment blur={0.75}>
+        <Environment resolution={64} frames={1} blur={0.75}>
           <Lightformer
             intensity={2}
             color="white"
@@ -112,10 +140,15 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }: BandProps) {
   const j3 = useRef<any>(null);
   const card = useRef<any>(null);
 
-  const vec = new THREE.Vector3();
-  const ang = new THREE.Vector3();
-  const rot = new THREE.Vector3();
-  const dir = new THREE.Vector3();
+  const { vec, ang, rot, dir } = useMemo(
+    () => ({
+      vec: new THREE.Vector3(),
+      ang: new THREE.Vector3(),
+      rot: new THREE.Vector3(),
+      dir: new THREE.Vector3(),
+    }),
+    [],
+  );
 
   const segmentProps: RigidBodyProps = {
     type: "dynamic" as RigidBodyProps["type"],
@@ -191,7 +224,7 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }: BandProps) {
       curve.points[2].copy((j1.current as any).lerped);
       curve.points[3].copy((fixed.current as any).translation());
       (band.current?.geometry as any)?.setPoints(
-        curve.getPoints(isMobile ? 16 : 32),
+        curve.getPoints(isMobile ? 12 : 18),
       );
       const angv = (card.current as any).angvel?.();
       const rott = (card.current as any).rotation?.();

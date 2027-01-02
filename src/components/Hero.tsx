@@ -7,6 +7,9 @@ import { useTheme } from "next-themes";
 import { ArrowRight, Download, FileText, Github, Linkedin } from "lucide-react";
 import { motion } from "motion/react";
 import { EASE_OUT_EXPO } from "@/lib/animations";
+import StarBorder from "./StarBorder";
+import TechText from "./TechText";
+import TextType from "./TextType";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -38,6 +41,17 @@ const Lanyard = dynamic(() => import("./Lanyard"), {
 const Squares = dynamic(() => import("./Squares"), { ssr: false });
 
 const CV_PATH = "/CV%20Mohammad%20Sobri%20-%20Bahasa%20Indonesia.pdf";
+
+const WELCOME_GREETINGS = [
+  "Welcome to",
+  "أَهْلًا وَسَهْلًا",
+  "Selamat Datang di",
+  "ようこそ",
+  "Bienvenido a",
+  "환영합니다",
+  "Willkommen bei",
+  "欢迎来到",
+];
 
 const UpworkIcon = ({ className }: { className?: string }) => (
   <Image
@@ -100,19 +114,54 @@ const Hero = () => {
 
   const isLight = mounted && resolvedTheme === "light";
 
+  const metallicStarProps = {
+    theme: (isLight ? "light" : "dark") as "light" | "dark",
+    color: isLight ? "#0284C7" : "#E2E8F0",
+    trailColor: "#38BDF8",
+    backgroundColor: isLight
+      ? "linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 30%, #FFFFFF 54%, #CBD5E1 82%, #F1F5F9 100%)"
+      : "linear-gradient(135deg, #1E2430 0%, #30394C 28%, #161B25 52%, #2B3447 78%, #11151E 100%)",
+    textColor: isLight ? "#0F172A" : "#F1F5F9",
+    borderColor: isLight
+      ? "rgba(15, 23, 42, 0.16)"
+      : "rgba(226, 232, 240, 0.22)",
+    duration: 4,
+    direction: "clockwise" as const,
+    stars: 1,
+    trailLength: 0.3,
+    thickness: 1.25,
+    radius: 999,
+    glow: 0.6,
+    hover: "lap" as const,
+    sparkle: false,
+    clickPulse: true,
+    className: `group h-11 px-6 text-sm font-semibold transition-transform duration-200 hover:brightness-110 active:scale-[0.98] ${
+      isLight
+        ? "shadow-[inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(15,23,42,0.12),0_8px_20px_-12px_rgba(15,23,42,0.22)]"
+        : "shadow-[inset_0_1px_0_rgba(255,255,255,0.24),inset_0_-1px_0_rgba(0,0,0,0.6),0_10px_24px_-12px_rgba(0,0,0,0.85)]"
+    }`,
+  };
+
+  const metallicSheenClass = `absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[320%] ${
+    isLight ? "via-white/80" : "via-white/20"
+  }`;
+
   return (
     <section className="relative flex min-h-[92vh] w-full items-center overflow-hidden bg-gradient-hero pt-24 pb-16">
       {/* Theme-aware interactive grid background */}
-      <div className="absolute inset-0 z-0">
+      <div className="pointer-events-none absolute inset-0 z-0">
         <Squares
-          speed={0.4}
+          speed={0.35}
           squareSize={42}
           direction="diagonal"
           borderColor={
-            isLight ? "rgba(15, 23, 42, 0.06)" : "rgba(148, 163, 184, 0.12)"
+            isLight ? "rgba(15, 23, 42, 0.07)" : "rgba(148, 163, 184, 0.13)"
           }
           hoverFillColor={
-            isLight ? "rgba(8, 129, 159, 0.09)" : "rgba(6, 182, 212, 0.14)"
+            isLight ? "rgba(8, 129, 159, 0.22)" : "rgba(6, 182, 212, 0.26)"
+          }
+          hoverBorderColor={
+            isLight ? "rgba(8, 129, 159, 0.5)" : "rgba(34, 211, 238, 0.58)"
           }
           fadeColor={isLight ? "#F5F6F8" : "#0E1117"}
         />
@@ -142,12 +191,50 @@ const Hero = () => {
               <span>Yogyakarta, ID</span>
             </div>
 
-            <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Welcome to My{" "}
-              <span className="bg-gradient-primary bg-clip-text text-transparent">
-                Portfolio
-              </span>
-            </h1>
+            <div className="space-y-1">
+              <div className="min-h-[2.25rem] sm:min-h-[2.5rem] lg:min-h-[2.75rem]">
+                <TextType
+                  as="span"
+                  text={WELCOME_GREETINGS}
+                  typingSpeed={65}
+                  variableSpeed={{ min: 50, max: 80 }}
+                  pauseDuration={1800}
+                  deletingSpeed={35}
+                  deleteMode="backspace"
+                  typeEffect="blur"
+                  mistakes={0}
+                  cursorStyle="bar"
+                  cursorBlinkDuration={0.6}
+                  cursorGlide={true}
+                  showCursor={true}
+                  cursorColor={isLight ? "#08819F" : "#22D3EE"}
+                  className="text-2xl font-semibold tracking-tight text-primary sm:text-3xl lg:text-4xl"
+                />
+              </div>
+              <h1 className="sr-only">
+                Welcome to My Portfolio — Mohammad Sobri
+              </h1>
+              <div className="relative -ml-3 h-[108px] w-[calc(100%+1.5rem)] text-foreground sm:-ml-4 sm:h-[132px] lg:h-[148px]">
+                <TechText
+                  text="My Portfolio"
+                  align="left"
+                  fontWeight={600}
+                  fontSize={124}
+                  letterSpacing={-0.04}
+                  color="currentColor"
+                  accentColor={isLight ? "#08819F" : "#06B6D4"}
+                  reveal="letter"
+                  dashLength={4}
+                  dashGap={2}
+                  specks={10}
+                  sweep={true}
+                  intro="none"
+                  introDuration={2}
+                  clickKick={true}
+                  guides={false}
+                />
+              </div>
+            </div>
 
             <p className="text-lg font-medium text-foreground/85 md:text-xl">
               Web Developer building modern, fast, and scalable applications
@@ -167,28 +254,42 @@ const Hero = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
             >
-              <a
+              <StarBorder
+                as="a"
                 href={CV_PATH}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-glow transition-all duration-200 hover:opacity-95 active:scale-[0.98]"
+                {...metallicStarProps}
               >
-                <FileText className="h-4 w-4" aria-hidden="true" />
-                View CV
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+                >
+                  <span className={metallicSheenClass} />
+                </span>
+                <FileText className="relative z-10 h-4 w-4" aria-hidden="true" />
+                <span className="relative z-10">View CV</span>
                 <ArrowRight
-                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                  className="relative z-10 h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
-              </a>
+              </StarBorder>
 
-              <a
+              <StarBorder
+                as="a"
                 href={CV_PATH}
                 download="CV Mohammad Sobri.pdf"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground shadow-sm transition-all duration-200 hover:border-primary/50 hover:text-primary active:scale-[0.98]"
+                {...metallicStarProps}
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Download CV
-              </a>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+                >
+                  <span className={metallicSheenClass} />
+                </span>
+                <Download className="relative z-10 h-4 w-4" aria-hidden="true" />
+                <span className="relative z-10">Download CV</span>
+              </StarBorder>
             </motion.div>
 
             {/* Social Links */}

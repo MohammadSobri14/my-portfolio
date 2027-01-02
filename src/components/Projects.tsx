@@ -12,28 +12,61 @@ import {
   Play,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { fadeInUp, staggerContainer, staggerItem } from "@/lib/animations";
+import { staggerContainer, staggerItem } from "@/lib/animations";
 import { PROJECTS } from "@/data/projects";
+import { getSkillIconKey } from "@/data/skills";
+import { SkillIcon } from "@/components/SkillIcon";
+import ScrollReveal from "@/components/ScrollReveal";
 
 const Projects = () => {
   return (
-    <section id="projects" className="bg-background px-6 py-20 md:px-12">
+    <section
+      id="projects"
+      className="scroll-mt-24 bg-background px-6 py-20 md:px-12"
+    >
       <div className="container mx-auto max-w-6xl">
-        <motion.div
-          className="mb-14 text-center"
-          initial={fadeInUp.initial}
-          whileInView={fadeInUp.animate}
-          viewport={{ once: true, amount: "some" }}
-          transition={fadeInUp.transition}
-        >
-          <h2 className="mb-3 text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
-            Featured <span className="text-primary">Projects</span>
-          </h2>
-          <p className="mx-auto max-w-2xl text-base text-muted-foreground md:text-lg">
+        <div className="mb-14 text-center">
+          <ScrollReveal
+            as="h2"
+            mode="scrub"
+            splitBy="words"
+            effect="fade"
+            stagger={0.06}
+            smoothing={0.85}
+            baseOpacity={0.1}
+            baseRotation={2.5}
+            baseOffset={14}
+            enableBlur={true}
+            blurStrength={3}
+            highlightColor="hsl(var(--primary))"
+            rotationEnd="center 62%"
+            wordAnimationEnd="center 62%"
+            containerClassName="mb-3"
+            textClassName="text-4xl font-semibold tracking-tight text-foreground md:text-5xl"
+          >
+            Featured Projects
+          </ScrollReveal>
+          <ScrollReveal
+            as="p"
+            mode="scrub"
+            splitBy="words"
+            effect="fade"
+            stagger={0.04}
+            smoothing={0.85}
+            baseOpacity={0.12}
+            baseRotation={1.5}
+            baseOffset={10}
+            enableBlur={false}
+            highlightColor={null}
+            rotationEnd="center 66%"
+            wordAnimationEnd="center 66%"
+            containerClassName="mx-auto max-w-2xl"
+            textClassName="text-base font-normal text-muted-foreground md:text-lg"
+          >
             Select any project to inspect the full overview, technical stack,
             and screenshots.
-          </p>
-        </motion.div>
+          </ScrollReveal>
+        </div>
 
         <motion.div
           className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
@@ -95,9 +128,13 @@ const Projects = () => {
                       {project.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full border border-border/80 bg-secondary px-2.5 py-0.5 font-mono text-[11px] text-secondary-foreground"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-secondary px-2.5 py-0.5 font-mono text-[11px] text-secondary-foreground"
                         >
-                          {tag}
+                          <SkillIcon
+                            iconKey={getSkillIconKey(tag)}
+                            className="h-3.5 w-3.5 shrink-0"
+                          />
+                          <span>{tag}</span>
                         </span>
                       ))}
                     </div>

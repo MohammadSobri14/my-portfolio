@@ -5,13 +5,10 @@ import { useTheme } from "next-themes";
 import { Card } from "@/components/ui/card";
 import AccordionGallery from "./AccordionGallery";
 import TechStackSection from "./TechStackSection";
+import ScrollReveal from "./ScrollReveal";
 import { User, GraduationCap, Phone, Mail, MapPin, Award } from "lucide-react";
 import { motion } from "motion/react";
-import {
-  fadeInUp,
-  staggerContainer,
-  staggerItem,
-} from "@/lib/animations";
+import { staggerContainer, staggerItem } from "@/lib/animations";
 
 const LightRays = dynamic(() => import("./LightRays"), { ssr: false });
 
@@ -83,7 +80,7 @@ const About = () => {
   return (
     <section
       id="about"
-      className="relative overflow-hidden bg-background px-6 py-20 md:px-12"
+      className="relative scroll-mt-24 overflow-hidden bg-background px-6 py-20 md:px-12"
     >
       {/* Subtle WebGL rays only in Dark Mode to preserve crisp airy Light Mode canvas */}
       {!isLight && (
@@ -106,21 +103,48 @@ const About = () => {
       )}
 
       <div className="container relative z-10 mx-auto max-w-6xl">
-        <motion.div
-          className="mb-14 text-center"
-          initial={fadeInUp.initial}
-          whileInView={fadeInUp.animate}
-          viewport={{ once: true, amount: "some" }}
-          transition={fadeInUp.transition}
-        >
-          <h2 className="mb-3 text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
-            About <span className="text-primary">Me</span>
-          </h2>
-          <p className="mx-auto max-w-2xl text-base text-muted-foreground md:text-lg">
+        <div className="mb-14 text-center">
+          <ScrollReveal
+            as="h2"
+            mode="scrub"
+            splitBy="words"
+            effect="fade"
+            stagger={0.06}
+            smoothing={0.85}
+            baseOpacity={0.1}
+            baseRotation={2.5}
+            baseOffset={14}
+            enableBlur={true}
+            blurStrength={3}
+            highlightColor="hsl(var(--primary))"
+            rotationEnd="center 62%"
+            wordAnimationEnd="center 62%"
+            containerClassName="mb-3"
+            textClassName="text-4xl font-semibold tracking-tight text-foreground md:text-5xl"
+          >
+            About Me
+          </ScrollReveal>
+          <ScrollReveal
+            as="p"
+            mode="scrub"
+            splitBy="words"
+            effect="fade"
+            stagger={0.04}
+            smoothing={0.85}
+            baseOpacity={0.12}
+            baseRotation={1.5}
+            baseOffset={10}
+            enableBlur={false}
+            highlightColor={null}
+            rotationEnd="center 66%"
+            wordAnimationEnd="center 66%"
+            containerClassName="mx-auto max-w-2xl"
+            textClassName="text-base font-normal text-muted-foreground md:text-lg"
+          >
             Passionate about building dependable web systems, clean APIs, and
             thoughtful user experiences.
-          </p>
-        </motion.div>
+          </ScrollReveal>
+        </div>
 
         <div className="mx-auto max-w-5xl space-y-12">
           {/* Info Cards Grid */}

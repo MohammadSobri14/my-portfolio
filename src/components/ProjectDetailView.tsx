@@ -20,8 +20,11 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import ThemeToggle from "./ThemeToggle";
+import { SkillIcon } from "./SkillIcon";
+import ScrollReveal from "./ScrollReveal";
 import type { ProjectItem } from "@/data/projects";
-import { EASE_OUT_EXPO } from "@/lib/animations";
+import { getSkillIconKey } from "@/data/skills";
+import { EASE_OUT_EXPO, fadeInUp } from "@/lib/animations";
 
 interface LightboxMedia {
   src: string;
@@ -206,9 +209,20 @@ export default function ProjectDetailView({
                 <p className="text-xs font-medium text-muted-foreground">
                   Core Stack
                 </p>
-                <p className="mt-1 font-mono text-sm font-medium text-foreground">
-                  {project.tags.join(" / ")}
-                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {project.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-secondary/70 px-2.5 py-0.5 font-mono text-xs font-medium text-foreground"
+                    >
+                      <SkillIcon
+                        iconKey={getSkillIconKey(tag)}
+                        className="h-3.5 w-3.5 shrink-0"
+                      />
+                      <span>{tag}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -267,9 +281,13 @@ export default function ProjectDetailView({
         </motion.section>
 
         {/* Hero Screenshot Showcase */}
-        <section
+        <motion.section
           aria-label="Primary application screenshot"
           className="mb-14"
+          initial={fadeInUp.initial}
+          whileInView={fadeInUp.animate}
+          viewport={{ once: true, amount: "some" }}
+          transition={fadeInUp.transition}
         >
           <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-card">
             {isWebFrame && (
@@ -339,25 +357,65 @@ export default function ProjectDetailView({
               </div>
             )}
           </div>
-        </section>
+        </motion.section>
 
         {/* Asymmetric Bento Breakdown (Overview + Capabilities | Tech Stack) */}
-        <section className="mb-14 grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <motion.section
+          className="mb-14 grid grid-cols-1 gap-8 lg:grid-cols-12"
+          initial={fadeInUp.initial}
+          whileInView={fadeInUp.animate}
+          viewport={{ once: true, amount: "some" }}
+          transition={fadeInUp.transition}
+        >
           {/* Left: Overview & Key Capabilities */}
           <div className="space-y-8 lg:col-span-7">
             <div className="rounded-2xl border border-border bg-card p-6 shadow-card sm:p-8">
-              <h2 className="mb-4 text-xl font-semibold text-foreground">
+              <ScrollReveal
+                as="h2"
+                mode="scrub"
+                splitBy="words"
+                effect="fade"
+                stagger={0.05}
+                smoothing={0.85}
+                baseOpacity={0.1}
+                baseRotation={2}
+                baseOffset={10}
+                enableBlur={true}
+                blurStrength={5}
+                highlightColor="hsl(var(--primary))"
+                rotationEnd="center 68%"
+                wordAnimationEnd="center 68%"
+                containerClassName="mb-4"
+                textClassName="text-xl font-semibold text-foreground"
+              >
                 Project Overview
-              </h2>
+              </ScrollReveal>
               <p className="max-w-prose text-sm leading-7 text-muted-foreground sm:text-base">
                 {project.overview}
               </p>
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-6 shadow-card sm:p-8">
-              <h2 className="mb-5 text-xl font-semibold text-foreground">
-                Key Capabilities &amp; Highlights
-              </h2>
+              <ScrollReveal
+                as="h2"
+                mode="scrub"
+                splitBy="words"
+                effect="fade"
+                stagger={0.05}
+                smoothing={0.85}
+                baseOpacity={0.1}
+                baseRotation={2}
+                baseOffset={10}
+                enableBlur={true}
+                blurStrength={5}
+                highlightColor="hsl(var(--primary))"
+                rotationEnd="center 68%"
+                wordAnimationEnd="center 68%"
+                containerClassName="mb-5"
+                textClassName="text-xl font-semibold text-foreground"
+              >
+                Key Capabilities & Highlights
+              </ScrollReveal>
               <ul className="space-y-3.5">
                 {project.highlights.map((item) => (
                   <li key={item} className="flex items-start gap-3">
@@ -404,9 +462,13 @@ export default function ProjectDetailView({
                       {section.items!.map((tech) => (
                         <span
                           key={tech}
-                          className="rounded-full border border-border bg-card px-3 py-1 font-mono text-xs font-medium text-foreground"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs font-medium text-foreground"
                         >
-                          {tech}
+                          <SkillIcon
+                            iconKey={getSkillIconKey(tech)}
+                            className="h-3.5 w-3.5 shrink-0"
+                          />
+                          <span>{tech}</span>
                         </span>
                       ))}
                     </div>
@@ -415,16 +477,38 @@ export default function ProjectDetailView({
               </div>
             </div>
           </aside>
-        </section>
+        </motion.section>
 
         {/* Multi-Screenshot Gallery (renders automatically when project has 2+ screenshots) */}
         {hasMultipleScreenshots && (
-          <section className="mb-14 space-y-6">
+          <motion.section
+            className="mb-14 space-y-6"
+            initial={fadeInUp.initial}
+            whileInView={fadeInUp.animate}
+            viewport={{ once: true, amount: "some" }}
+            transition={fadeInUp.transition}
+          >
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                <ScrollReveal
+                  as="h2"
+                  mode="scrub"
+                  splitBy="words"
+                  effect="fade"
+                  stagger={0.05}
+                  smoothing={0.85}
+                  baseOpacity={0.1}
+                  baseRotation={2}
+                  baseOffset={10}
+                  enableBlur={true}
+                  blurStrength={5}
+                  highlightColor="hsl(var(--primary))"
+                  rotationEnd="center 68%"
+                  wordAnimationEnd="center 68%"
+                  textClassName="text-2xl font-semibold tracking-tight text-foreground"
+                >
                   Web Screenshots
-                </h2>
+                </ScrollReveal>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Click any screenshot to inspect it at full resolution.
                 </p>
@@ -473,16 +557,38 @@ export default function ProjectDetailView({
                 );
               })}
             </div>
-          </section>
+          </motion.section>
         )}
 
         {/* Optional System Design & Diagrams Slot (hidden automatically when diagrams is empty) */}
         {hasDiagrams && (
-          <section className="mb-14 space-y-6">
+          <motion.section
+            className="mb-14 space-y-6"
+            initial={fadeInUp.initial}
+            whileInView={fadeInUp.animate}
+            viewport={{ once: true, amount: "some" }}
+            transition={fadeInUp.transition}
+          >
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                System Design &amp; Diagrams
-              </h2>
+              <ScrollReveal
+                as="h2"
+                mode="scrub"
+                splitBy="words"
+                effect="fade"
+                stagger={0.05}
+                smoothing={0.85}
+                baseOpacity={0.1}
+                baseRotation={2}
+                baseOffset={10}
+                enableBlur={true}
+                blurStrength={5}
+                highlightColor="hsl(var(--primary))"
+                rotationEnd="center 68%"
+                wordAnimationEnd="center 68%"
+                textClassName="text-2xl font-semibold tracking-tight text-foreground"
+              >
+                System Design & Diagrams
+              </ScrollReveal>
               <p className="mt-1 text-sm text-muted-foreground">
                 Architecture blueprints, workflows, and data models behind this
                 system.
@@ -527,14 +633,18 @@ export default function ProjectDetailView({
                 </button>
               ))}
             </div>
-          </section>
+          </motion.section>
         )}
 
         {/* Adjacent Project Switcher */}
         {(previousProject || nextProject) && (
-          <nav
+          <motion.nav
             aria-label="Adjacent projects"
             className="grid grid-cols-1 gap-4 border-t border-border pt-10 sm:grid-cols-2"
+            initial={fadeInUp.initial}
+            whileInView={fadeInUp.animate}
+            viewport={{ once: true, amount: "some" }}
+            transition={fadeInUp.transition}
           >
             {previousProject ? (
               <Link
@@ -567,7 +677,7 @@ export default function ProjectDetailView({
                 </span>
               </Link>
             )}
-          </nav>
+          </motion.nav>
         )}
       </main>
 

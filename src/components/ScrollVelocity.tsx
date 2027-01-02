@@ -78,10 +78,10 @@ function VelocityText({
   baseVelocity,
   scrollContainerRef,
   className = "",
-  damping = 50,
-  stiffness = 400,
+  damping = 45,
+  stiffness = 220,
   numCopies = 6,
-  velocityMapping = { input: [0, 1000], output: [0, 5] },
+  velocityMapping = { input: [0, 1000], output: [0, 4] },
   parallaxClassName = "",
   scrollerClassName = "",
   parallaxStyle,
@@ -98,6 +98,7 @@ function VelocityText({
   const smoothVelocity = useSpring(scrollVelocity, {
     damping,
     stiffness,
+    mass: 0.8,
   });
   const velocityFactor = useTransform(
     smoothVelocity,
@@ -118,14 +119,16 @@ function VelocityText({
   useAnimationFrame((_, delta) => {
     if (!isActive || prefersReduced) return;
 
-    let moveBy = directionFactor.current * baseVelocity * (delta / 1000);
-    if (velocityFactor.get() < 0) {
+    const clampedDelta = Math.min(delta, 50);
+    let moveBy = directionFactor.current * baseVelocity * (clampedDelta / 1000);
+    const vel = velocityFactor.get();
+    if (vel < 0) {
       directionFactor.current = -1;
-    } else if (velocityFactor.get() > 0) {
+    } else if (vel > 0) {
       directionFactor.current = 1;
     }
 
-    moveBy += directionFactor.current * moveBy * velocityFactor.get();
+    moveBy += directionFactor.current * moveBy * vel;
     baseX.set(baseX.get() + moveBy);
   });
 
@@ -148,7 +151,7 @@ function VelocityText({
       style={parallaxStyle}
     >
       <motion.div
-        className={`${scrollerClassName} flex whitespace-nowrap text-center font-sans text-4xl font-semibold tracking-[-0.03em] md:text-[4.5rem] md:leading-[4.75rem]`}
+        className={`${scrollerClassName} flex whitespace-nowrap text-center font-sans text-4xl font-semibold tracking-[-0.03em] will-change-transform md:text-[4.5rem] md:leading-[4.75rem]`}
         style={{ x, ...scrollerStyle }}
       >
         {spans}
@@ -162,8 +165,8 @@ export const ScrollVelocity: React.FC<ScrollVelocityProps> = ({
   texts = [],
   velocity = 80,
   className = "",
-  damping = 50,
-  stiffness = 400,
+  damping = 45,
+  stiffness = 220,
   numCopies = 6,
   velocityMapping = { input: [0, 1000], output: [0, 4] },
   parallaxClassName,

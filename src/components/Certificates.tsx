@@ -14,11 +14,11 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  fadeInUp,
   staggerContainer,
   staggerItem,
   EASE_OUT_EXPO,
 } from "@/lib/animations";
+import ScrollReveal from "./ScrollReveal";
 
 interface CertificateItem {
   title: string;
@@ -157,31 +157,39 @@ const Certificates = () => {
     let lastTime = performance.now();
     let fractionalScroll = 0;
     const scrollSpeed = 0.025;
+    let cachedMaxScroll = sliderRef.current
+      ? sliderRef.current.scrollWidth - sliderRef.current.clientWidth - 1
+      : 0;
+
+    const updateMaxScroll = () => {
+      if (sliderRef.current) {
+        cachedMaxScroll =
+          sliderRef.current.scrollWidth - sliderRef.current.clientWidth - 1;
+      }
+    };
+    window.addEventListener("resize", updateMaxScroll, { passive: true });
 
     const animateScroll = (time: number) => {
-      if (sliderRef.current) {
-        const delta = time - lastTime;
-        lastTime = time;
-        fractionalScroll += delta * scrollSpeed;
+      animationRef.current = requestAnimationFrame(animateScroll);
+      const delta = time - lastTime;
+      if (delta < 32 || !sliderRef.current) return;
+      lastTime = time;
+      fractionalScroll += Math.min(delta, 64) * scrollSpeed;
 
-        if (fractionalScroll >= 1) {
-          const pixels = Math.floor(fractionalScroll);
-          sliderRef.current.scrollLeft += pixels;
-          fractionalScroll -= pixels;
+      if (fractionalScroll >= 1) {
+        const pixels = Math.floor(fractionalScroll);
+        sliderRef.current.scrollLeft += pixels;
+        fractionalScroll -= pixels;
 
-          if (
-            sliderRef.current.scrollLeft >=
-            sliderRef.current.scrollWidth - sliderRef.current.clientWidth - 1
-          ) {
-            sliderRef.current.scrollLeft = 0;
-          }
+        if (cachedMaxScroll > 0 && sliderRef.current.scrollLeft >= cachedMaxScroll) {
+          sliderRef.current.scrollLeft = 0;
         }
       }
-      animationRef.current = requestAnimationFrame(animateScroll);
     };
 
     animationRef.current = requestAnimationFrame(animateScroll);
     return () => {
+      window.removeEventListener("resize", updateMaxScroll);
       if (animationRef.current !== null) {
         cancelAnimationFrame(animationRef.current);
         animationRef.current = null;
@@ -235,24 +243,51 @@ const Certificates = () => {
     <section
       ref={sectionRef}
       id="certificates"
-      className="bg-background px-6 py-20 md:px-12"
+      className="scroll-mt-24 bg-background px-6 py-20 md:px-12"
     >
       <div className="container mx-auto max-w-6xl">
-        <motion.div
-          className="mb-12 text-center"
-          initial={fadeInUp.initial}
-          whileInView={fadeInUp.animate}
-          viewport={{ once: true, amount: "some" }}
-          transition={fadeInUp.transition}
-        >
-          <h2 className="mb-3 text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
+        <div className="mb-12 text-center">
+          <ScrollReveal
+            as="h2"
+            mode="scrub"
+            splitBy="words"
+            effect="fade"
+            stagger={0.06}
+            smoothing={0.85}
+            baseOpacity={0.1}
+            baseRotation={2.5}
+            baseOffset={14}
+            enableBlur={true}
+            blurStrength={3}
+            highlightColor="hsl(var(--primary))"
+            rotationEnd="center 62%"
+            wordAnimationEnd="center 62%"
+            containerClassName="mb-3"
+            textClassName="text-4xl font-semibold tracking-tight text-foreground md:text-5xl"
+          >
             Certificates
-          </h2>
-          <p className="mx-auto max-w-2xl text-base text-muted-foreground md:text-lg">
+          </ScrollReveal>
+          <ScrollReveal
+            as="p"
+            mode="scrub"
+            splitBy="words"
+            effect="fade"
+            stagger={0.04}
+            smoothing={0.85}
+            baseOpacity={0.12}
+            baseRotation={1.5}
+            baseOffset={10}
+            enableBlur={false}
+            highlightColor={null}
+            rotationEnd="center 66%"
+            wordAnimationEnd="center 66%"
+            containerClassName="mx-auto max-w-2xl"
+            textClassName="text-base font-normal text-muted-foreground md:text-lg"
+          >
             Verified credentials across cloud, web development, data science,
             and engineering fundamentals.
-          </p>
-        </motion.div>
+          </ScrollReveal>
+        </div>
 
         <div
           className="group/slider relative -mx-4 px-4 md:mx-0 md:px-0"

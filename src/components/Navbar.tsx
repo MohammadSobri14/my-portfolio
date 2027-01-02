@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Home,
@@ -14,7 +15,9 @@ import {
   Award,
 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
+import GooeyNav, { type GooeyNavItem } from "./GooeyNav";
 import { EASE_OUT_EXPO } from "@/lib/animations";
+import { smoothScrollToSection } from "@/lib/smoothScroll";
 
 const navItems = [
   { icon: Home, label: "Home", sectionId: "" },
@@ -26,11 +29,19 @@ const navItems = [
 
 const Navbar = () => {
   const pathname = usePathname();
+  const router = useRouter();
+  const { resolvedTheme } = useTheme();
   const isHome = pathname === "/";
 
+  const [mounted, setMounted] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const scrollLockUntilRef = useRef(0);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     let rafId = 0;
@@ -44,12 +55,25 @@ const Navbar = () => {
         return;
       }
 
+      // Keep clicked target locked while smooth scrolling so GooeyNav doesn't bounce across intermediate tabs
+      if (performance.now() < scrollLockUntilRef.current) {
+        return;
+      }
+
+      const atBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+      if (atBottom) {
+        setActiveSection("projects");
+        return;
+      }
+
       const sectionIds = navItems
         .map((item) => item.sectionId)
         .filter(Boolean);
       for (let i = sectionIds.length - 1; i >= 0; i--) {
         const el = document.getElementById(sectionIds[i]);
-        if (el && el.getBoundingClientRect().top <= 160) {
+        if (el && el.getBoundingClientRect().top <= 180) {
           setActiveSection(sectionIds[i]);
           return;
         }
@@ -63,10 +87,20 @@ const Navbar = () => {
       }
     };
 
+    const unlockOnManualInput = () => {
+      scrollLockUntilRef.current = 0;
+    };
+
     updateScrollState();
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("wheel", unlockOnManualInput, { passive: true });
+    window.addEventListener("touchstart", unlockOnManualInput, {
+      passive: true,
+    });
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("wheel", unlockOnManualInput);
+      window.removeEventListener("touchstart", unlockOnManualInput);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [isHome, pathname]);
@@ -76,47 +110,103 @@ const Navbar = () => {
     return isHome ? `#${sectionId}` : `/#${sectionId}`;
   };
 
+  const activeIndex = useMemo(() => {
+    const idx = navItems.findIndex((item) =>
+      item.sectionId === ""
+        ? isHome && activeSection === ""
+        : item.sectionId === activeSection,
+    );
+    return idx >= 0 ? idx : 0;
+  }, [activeSection, isHome]);
+
+  const gooeyItems: GooeyNavItem[] = useMemo(
+    () =>
+      navItems.map((item) => ({
+        label: item.label,
+        href: getHref(item.sectionId),
+        icon: <item.icon className="h-4 w-4" aria-hidden="true" />,
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isHome],
+  );
+
+  const handleGooeyChange = (
+    index: number,
+    _item: GooeyNavItem,
+    event?: React.MouseEvent,
+  ) => {
+    const target = navItems[index];
+    if (!target) return;
+
+    event?.preventDefault();
+    event?.stopPropagation();
+
+    if (isHome) {
+      scrollLockUntilRef.current = performance.now() + 900;
+      setActiveSection(target.sectionId);
+      smoothScrollToSection(target.sectionId);
+    } else {
+      router.push(getHref(target.sectionId));
+    }
+  };
+
+  const handleMobileNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: string,
+  ) => {
+    setMobileOpen(false);
+    if (!isHome) return;
+    e.preventDefault();
+    e.stopPropagation();
+    scrollLockUntilRef.current = performance.now() + 900;
+    setActiveSection(sectionId);
+    smoothScrollToSection(sectionId);
+  };
+
+  const isLight = mounted && resolvedTheme === "light";
+
   return (
     <>
       <motion.nav
         aria-label="Primary navigation"
-        className={`fixed left-0 right-0 top-4 z-50 mx-auto w-max max-w-[calc(100vw-2rem)] rounded-full px-2.5 py-2 transition-all duration-300 ${
+        className={`fixed left-0 right-0 top-4 z-50 mx-auto w-max max-w-[calc(100vw-2rem)] rounded-full px-2.5 py-1.5 transition-colors duration-300 ${
           scrolled
-            ? "border border-border bg-card/90 shadow-card backdrop-blur-xl"
-            : "border border-border/80 bg-card/75 shadow-sm backdrop-blur-md"
+            ? "border border-border/90 bg-card/90 shadow-card backdrop-blur-md"
+            : "border border-border/70 bg-card/75 shadow-sm backdrop-blur-md"
         }`}
         initial={{ y: -24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
       >
         <div className="flex items-center gap-1.5">
-          {/* Desktop nav links */}
-          <ul className="hidden items-center justify-center gap-1 md:flex">
-            {navItems.map((item) => {
-              const isActive =
-                (item.sectionId === "" && isHome && activeSection === "") ||
-                item.sectionId === activeSection;
-              return (
-                <li key={item.label}>
-                  <Link
-                    href={getHref(item.sectionId)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      isActive
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                    }`}
-                  >
-                    <item.icon className="h-4 w-4" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {/* Desktop Liquid GooeyNav */}
+          <div className="hidden items-center md:flex">
+            <GooeyNav
+              items={gooeyItems}
+              activeIndex={activeIndex}
+              onChange={handleGooeyChange}
+              theme={isLight ? "light" : "dark"}
+              color={isLight ? "#08819F" : "#06B6D4"}
+              activeTextColor={isLight ? "#FFFFFF" : "#090D16"}
+              colors={
+                isLight
+                  ? ["#08819F", "#06B6D4", "#0EA5E9"]
+                  : ["#06B6D4", "#22D3EE", "#38BDF8"]
+              }
+              size="md"
+              frame={false}
+              particleCount={14}
+              spread={48}
+              animationTime={560}
+              timeVariance={240}
+              gooeyness={0.55}
+              wobble={0.45}
+              hoverEffect={true}
+            />
+          </div>
 
           <div
-            className="mx-1 hidden h-5 w-px bg-border md:block"
+            className="mx-1 hidden h-5 w-px bg-border/80 md:block"
             aria-hidden="true"
           />
 
@@ -129,7 +219,9 @@ const Navbar = () => {
             className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={
+              mobileOpen ? "Close navigation menu" : "Open navigation menu"
+            }
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -165,7 +257,7 @@ const Navbar = () => {
                 >
                   <Link
                     href={getHref(item.sectionId)}
-                    onClick={() => setMobileOpen(false)}
+                    onClick={(e) => handleMobileNavClick(e, item.sectionId)}
                     className="flex items-center gap-3 rounded-full px-5 py-2.5 text-lg font-medium text-foreground transition-colors hover:bg-secondary hover:text-primary"
                   >
                     <item.icon className="h-5 w-5" aria-hidden="true" />

@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { vi } from "vitest";
+import { afterAll, vi } from "vitest";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+afterAll(() => {
+  ScrollTrigger.killAll();
+});
 
 // Mock next/image to render a standard img element for reliable DOM assertions
 vi.mock("next/image", () => ({

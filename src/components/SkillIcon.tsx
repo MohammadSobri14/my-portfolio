@@ -1,10 +1,14 @@
 import React from "react";
 import {
   Braces,
+  BrainCircuit,
   BookOpenText,
   FileSpreadsheet,
   KeyRound,
+  LayoutTemplate,
   Network,
+  PenTool,
+  Smartphone,
   Sparkles,
   Terminal,
   Wand2,
@@ -12,6 +16,7 @@ import {
 
 export const SKILL_ICON_KEYS = new Set([
   "nextjs",
+  "vue",
   "flutter",
   "tailwindcss",
   "bootstrap",
@@ -40,6 +45,10 @@ export const SKILL_ICON_KEYS = new Set([
   "antigravity",
   "copilot",
   "codex",
+  "nlp",
+  "mobileui",
+  "uiux",
+  "prototyping",
 ]);
 
 interface SkillIconProps {
@@ -65,6 +74,20 @@ export function SkillIcon({ iconKey, className = "h-5 w-5" }: SkillIconProps) {
             className="stroke-background"
             strokeWidth="1.8"
             strokeLinecap="round"
+          />
+        </svg>
+      );
+
+    case "vue":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path
+            d="M2 3.5L12 20.8L22 3.5H18L12 13.9L6 3.5H2Z"
+            fill="#41B883"
+          />
+          <path
+            d="M6 3.5L12 13.9L18 3.5H14.4L12 7.65L9.6 3.5H6Z"
+            fill="#35495E"
           />
         </svg>
       );
@@ -378,6 +401,18 @@ export function SkillIcon({ iconKey, className = "h-5 w-5" }: SkillIconProps) {
 
     case "codex":
       return <Sparkles className={`${className} text-emerald-500`} aria-hidden="true" />;
+
+    case "nlp":
+      return <BrainCircuit className={`${className} text-purple-500`} aria-hidden="true" />;
+
+    case "mobileui":
+      return <Smartphone className={`${className} text-sky-500`} aria-hidden="true" />;
+
+    case "uiux":
+      return <PenTool className={`${className} text-rose-500`} aria-hidden="true" />;
+
+    case "prototyping":
+      return <LayoutTemplate className={`${className} text-amber-500`} aria-hidden="true" />;
 
     default:
       return <Sparkles className={`${className} text-primary`} aria-hidden="true" />;

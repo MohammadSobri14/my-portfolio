@@ -111,8 +111,9 @@ const LightRays: React.FC<LightRaysProps> = ({
   const smoothMouseRef = useRef({ x: 0.5, y: 0.5 });
   const animationIdRef = useRef<number | null>(null);
   const meshRef = useRef<Mesh | null>(null);
-  const cleanupFunctionRef = useRef<(() => void) | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const isVisibleRef = useRef(false);
+  const resumeLoopRef = useRef<(() => void) | null>(null);
+  const [hasEntered, setHasEntered] = useState(false);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
   useEffect(() => {
@@ -120,10 +121,14 @@ const LightRays: React.FC<LightRaysProps> = ({
 
     observerRef.current = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        setIsVisible(entry.isIntersecting);
+        const visible = entries[0]?.isIntersecting ?? false;
+        isVisibleRef.current = visible;
+        if (visible) {
+          setHasEntered(true);
+          resumeLoopRef.current?.();
+        }
       },
-      { threshold: 0.1 },
+      { threshold: 0.05 },
     );
 
     observerRef.current.observe(containerRef.current);
@@ -137,36 +142,27 @@ const LightRays: React.FC<LightRaysProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isVisible || !containerRef.current) return;
+    if (!hasEntered || !containerRef.current) return;
 
-    if (cleanupFunctionRef.current) {
-      cleanupFunctionRef.current();
-      cleanupFunctionRef.current = null;
+    const prefersReduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+    const renderer = new Renderer({
+      dpr: 0.5,
+      alpha: true,
+    });
+    rendererRef.current = renderer;
+
+    const gl = renderer.gl;
+    gl.canvas.style.width = "100%";
+    gl.canvas.style.height = "100%";
+
+    while (containerRef.current.firstChild) {
+      containerRef.current.removeChild(containerRef.current.firstChild);
     }
+    containerRef.current.appendChild(gl.canvas);
 
-    const initializeWebGL = async () => {
-      if (!containerRef.current) return;
-
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      if (!containerRef.current) return;
-
-      const renderer = new Renderer({
-        dpr: Math.min(window.devicePixelRatio, 2),
-        alpha: true,
-      });
-      rendererRef.current = renderer;
-
-      const gl = renderer.gl;
-      gl.canvas.style.width = "100%";
-      gl.canvas.style.height = "100%";
-
-      while (containerRef.current.firstChild) {
-        containerRef.current.removeChild(containerRef.current.firstChild);
-      }
-      containerRef.current.appendChild(gl.canvas);
-
-      const vert = `
+    const vert = `
 attribute vec2 position;
 varying vec2 vUv;
 void main() {
@@ -174,7 +170,7 @@ void main() {
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
 
-      const frag = `precision highp float;
+    const frag = `precision mediump float;
 
 uniform float iTime;
 uniform vec2  iResolution;
@@ -301,7 +297,7 @@ void main() {
       const updatePlacement = () => {
         if (!containerRef.current || !renderer) return;
 
-        renderer.dpr = Math.min(window.devicePixelRatio, 2);
+        renderer.dpr = 0.5;
 
         const { clientWidth: wCSS, clientHeight: hCSS } = containerRef.current;
         renderer.setSize(wCSS, hCSS);
@@ -317,15 +313,29 @@ void main() {
         uniforms.rayDir.value = dir;
       };
 
+      let lastRenderTime = 0;
+
       const loop = (t: number) => {
         if (!rendererRef.current || !uniformsRef.current || !meshRef.current) {
+          animationIdRef.current = null;
           return;
         }
+
+        // Completely halt RAF when offscreen (0% CPU/GPU)
+        if (!isVisibleRef.current) {
+          animationIdRef.current = null;
+          return;
+        }
+
+        animationIdRef.current = requestAnimationFrame(loop);
+
+        if (t - lastRenderTime < 34) return;
+        lastRenderTime = t;
 
         uniforms.iTime.value = t * 0.001;
 
         if (followMouse && mouseInfluence > 0.0) {
-          const smoothing = 0.92;
+          const smoothing = 0.9;
 
           smoothMouseRef.current.x =
             smoothMouseRef.current.x * smoothing +
@@ -342,18 +352,31 @@ void main() {
 
         try {
           renderer.render({ scene: mesh });
-          animationIdRef.current = requestAnimationFrame(loop);
         } catch (error) {
           console.warn("WebGL rendering error:", error);
-          return;
+          if (animationIdRef.current) {
+            cancelAnimationFrame(animationIdRef.current);
+            animationIdRef.current = null;
+          }
         }
       };
 
+      const startLoop = () => {
+        if (prefersReduced || animationIdRef.current !== null) return;
+        animationIdRef.current = requestAnimationFrame(loop);
+      };
+      resumeLoopRef.current = startLoop;
+
       window.addEventListener("resize", updatePlacement);
       updatePlacement();
-      animationIdRef.current = requestAnimationFrame(loop);
+      renderer.render({ scene: mesh });
 
-      cleanupFunctionRef.current = () => {
+      if (isVisibleRef.current) {
+        startLoop();
+      }
+
+      return () => {
+        resumeLoopRef.current = null;
         if (animationIdRef.current) {
           cancelAnimationFrame(animationIdRef.current);
           animationIdRef.current = null;
@@ -361,52 +384,26 @@ void main() {
 
         window.removeEventListener("resize", updatePlacement);
 
-        if (renderer) {
-          try {
-            const canvas = renderer.gl.canvas;
-            const loseContextExt =
-              renderer.gl.getExtension("WEBGL_lose_context");
-            if (loseContextExt) {
-              loseContextExt.loseContext();
-            }
-
-            if (canvas && canvas.parentNode) {
-              canvas.parentNode.removeChild(canvas);
-            }
-          } catch (error) {
-            console.warn("Error during WebGL cleanup:", error);
+        try {
+          const canvas = renderer.gl.canvas;
+          const loseContextExt =
+            renderer.gl.getExtension("WEBGL_lose_context");
+          if (loseContextExt) {
+            loseContextExt.loseContext();
           }
+
+          if (canvas && canvas.parentNode) {
+            canvas.parentNode.removeChild(canvas);
+          }
+        } catch (error) {
+          console.warn("Error during WebGL cleanup:", error);
         }
 
         rendererRef.current = null;
         uniformsRef.current = null;
         meshRef.current = null;
       };
-    };
-
-    initializeWebGL();
-
-    return () => {
-      if (cleanupFunctionRef.current) {
-        cleanupFunctionRef.current();
-        cleanupFunctionRef.current = null;
-      }
-    };
-  }, [
-    isVisible,
-    raysOrigin,
-    raysColor,
-    raysSpeed,
-    lightSpread,
-    rayLength,
-    pulsating,
-    fadeDistance,
-    saturation,
-    followMouse,
-    mouseInfluence,
-    noiseAmount,
-    distortion,
-  ]);
+  }, [hasEntered]);
 
   useEffect(() => {
     if (!uniformsRef.current || !containerRef.current || !rendererRef.current)
@@ -447,7 +444,8 @@ void main() {
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (!containerRef.current || !rendererRef.current) return;
+      if (!isVisibleRef.current || !containerRef.current || !rendererRef.current)
+        return;
       const rect = containerRef.current.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
@@ -455,7 +453,7 @@ void main() {
     };
 
     if (followMouse) {
-      window.addEventListener("mousemove", handleMouseMove);
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
       return () => window.removeEventListener("mousemove", handleMouseMove);
     }
   }, [followMouse]);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Github, Linkedin, Mail } from "lucide-react";
+import FooterPets from "./FooterPets";
 
 const UpworkIcon = ({ className }: { className?: string }) => (
   <Image
@@ -108,12 +109,8 @@ const Footer = () => {
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-center gap-4 border-t border-border pt-8 sm:flex-row">
-          <p className="text-sm text-muted-foreground">
-            &copy; {new Date().getFullYear()} Mohammad Sobri. All rights
-            reserved.
-          </p>
-        </div>
+        {/* Interactive Pokémon Playground & Copyright Bar */}
+        <FooterPets />
       </div>
     </footer>
   );
