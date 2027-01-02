@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Portfolio Production E2E & Performance Guardrails", () => {
-  test("loads homepage fast with zero eager PDF downloads, zero external skillicons requests, and zero console errors", async ({
+  test("loads homepage fast with zero eager PDF downloads, zero external skillicons requests, zero eager audio requests, and zero console errors", async ({
     page,
   }) => {
     const pdfRequests: string[] = [];
     const skillIconRequests: string[] = [];
+    const eagerAudioRequests: string[] = [];
     const nextImageRequests: string[] = [];
     const failedResponses: string[] = [];
     const consoleErrors: string[] = [];
@@ -18,6 +19,15 @@ test.describe("Portfolio Production E2E & Performance Guardrails", () => {
       }
       if (url.includes("skillicons.dev")) {
         skillIconRequests.push(url);
+      }
+      if (
+        url.includes("/api/music") ||
+        url.includes("youtube.com") ||
+        url.includes("ytimg.com") ||
+        url.toLowerCase().endsWith(".mp3") ||
+        url.toLowerCase().endsWith(".m4a")
+      ) {
+        eagerAudioRequests.push(url);
       }
       if (url.includes("/_next/image")) {
         nextImageRequests.push(url);
@@ -45,9 +55,11 @@ test.describe("Portfolio Production E2E & Performance Guardrails", () => {
     expect(pdfRequests).toEqual([]);
     // 2. Zero external skillicons.dev network latency
     expect(skillIconRequests).toEqual([]);
-    // 3. Next.js image optimization is active
+    // 3. Zero eager audio or music API requests before user interaction
+    expect(eagerAudioRequests).toEqual([]);
+    // 4. Next.js image optimization is active
     expect(nextImageRequests.length).toBeGreaterThan(0);
-    // 4. Clean runtime with zero uncaught errors or 404s
+    // 5. Clean runtime with zero uncaught errors or 404s
     expect(failedResponses).toEqual([]);
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
@@ -178,10 +190,11 @@ test.describe("Portfolio Production E2E & Performance Guardrails", () => {
     await expect(html).toHaveClass(/\blight\b/);
     await expect(html).not.toHaveClass(/\bdark\b/);
 
-    const lightBg = await page.evaluate(
-      () => getComputedStyle(document.body).backgroundColor,
-    );
-    expect(lightBg).not.toBe(darkBg);
+    await expect
+      .poll(() =>
+        page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+      )
+      .not.toBe(darkBg);
 
     // Reload and confirm persistence
     await page.reload({ waitUntil: "networkidle" });
@@ -189,5 +202,112 @@ test.describe("Portfolio Production E2E & Performance Guardrails", () => {
     await expect(
       page.getByRole("switch", { name: /switch to dark mode/i }).first(),
     ).toBeVisible();
+  });
+
+  test("renders persistent floating Spotify Music Mini-Dock with all 6 tracks and ElasticSlider volume across routes", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const dock = page.getByRole("complementary", {
+      name: /spotify playlist music player/i,
+    });
+    await expect(dock).toBeVisible({ timeout: 10_000 });
+
+    // Expand mini-dock
+    await dock
+      .getByRole("button", { name: /expand music playlist and volume/i })
+      .click();
+
+    const panel = page.getByRole("region", {
+      name: /playlist and volume controls/i,
+    });
+    await expect(panel).toBeVisible();
+
+    // Verify all 6 curated tracks are listed
+    for (const trackTitle of [
+      "Sway",
+      "About You",
+      "love.",
+      "Magnolia",
+      "Fly Me to the Moon",
+      "To The Bone",
+    ]) {
+      await expect(
+        panel.getByRole("listitem").filter({ hasText: trackTitle }),
+      ).toBeVisible();
+    }
+
+    // Verify React Bits ElasticSlider volume control responds to keyboard
+    const volumeSlider = panel.getByRole("slider", { name: "Music volume" });
+    await expect(volumeSlider).toBeVisible();
+    await volumeSlider.focus();
+    const initialVal = Number(await volumeSlider.getAttribute("aria-valuenow"));
+    await page.keyboard.press("ArrowRight");
+    await expect(volumeSlider).toHaveAttribute(
+      "aria-valuenow",
+      String(initialVal + 1),
+    );
+
+    // Collapse dock so leftmost project card is unobstructed, then navigate to /projects/mavoka
+    await panel.getByRole("button", { name: /minimize music player/i }).click();
+    await expect(panel).not.toBeVisible();
+
+    await page.locator("#projects").scrollIntoViewIfNeeded();
+    await page.locator('a[href="/projects/mavoka"]').first().click();
+    await expect(page).toHaveURL(/\/projects\/mavoka$/);
+
+    // Confirm Music Mini-Dock persists across route navigation with preserved ElasticSlider volume
+    await expect(dock).toBeVisible();
+    await dock
+      .getByRole("button", { name: /expand music playlist and volume/i })
+      .click();
+    await expect(
+      page.getByRole("slider", { name: "Music volume" }),
+    ).toHaveAttribute("aria-valuenow", String(initialVal + 1));
+  });
+
+  test("dynamically reflects live Spotify playlist updates from /api/spotify/playlist", async ({
+    page,
+  }) => {
+    await page.route("**/api/spotify/playlist", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          synced: true,
+          playlistName: "Sobri Live Spotify",
+          playlistUrl: "https://open.spotify.com/playlist/live123",
+          tracks: [
+            {
+              id: "bertaut-nadin",
+              title: "Bertaut",
+              artist: "Nadin Amizah",
+              album: "Selamat Ulang Tahun",
+              localSrc: "/music/bertaut-nadin.mp3",
+              itunesQuery: "Bertaut Nadin Amizah",
+              artistMatch: "nadin",
+              spotifyUrl: "https://open.spotify.com/track/bertaut",
+              palette: { from: "#0d9488", to: "#134e4a", accent: "#5eead4" },
+              durationHint: "5:16",
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.goto("/");
+    const dock = page.getByRole("complementary", {
+      name: /spotify playlist music player/i,
+    });
+    await expect(dock.getByText("Bertaut")).toBeVisible({ timeout: 10_000 });
+
+    await dock
+      .getByRole("button", { name: /expand music playlist and volume/i })
+      .click();
+    await expect(page.getByText(/sobri live spotify · 1 tracks/i)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /open playlist/i }),
+    ).toHaveAttribute("href", "https://open.spotify.com/playlist/live123");
   });
 });

@@ -167,28 +167,27 @@ const Hero = () => {
         />
       </div>
 
-      {/* Availability Status Badge */}
-      <div className="fixed bottom-6 left-6 z-40 hidden sm:block">
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-card/85 px-4 py-2 text-xs font-medium text-emerald-600 shadow-sm backdrop-blur-md dark:text-emerald-400">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-          </span>
-          Available for Work
-        </span>
-      </div>
-
       <div className="container relative z-20 mx-auto max-w-6xl px-6 md:px-12">
         <div className="grid items-center gap-12 md:grid-cols-[1.2fr_0.8fr]">
           {/* LEFT SIDE — SSR-immediate for instant LCP */}
           <div className="max-w-[680px] space-y-6 text-left">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/90 px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              <span>Mohammad Sobri</span>
-              <span aria-hidden="true" className="text-border">
-                /
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/90 px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                <span>Mohammad Sobri</span>
+                <span aria-hidden="true" className="text-border">
+                  /
+                </span>
+                <span>Yogyakarta, ID</span>
+              </div>
+
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-700 shadow-sm backdrop-blur-md dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-400">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                </span>
+                Available for Work
               </span>
-              <span>Yogyakarta, ID</span>
             </div>
 
             <div className="space-y-1">

@@ -16,12 +16,26 @@ const nextConfig = {
     "meshline",
   ],
   experimental: {
-    optimizePackageImports: ["lucide-react", "motion"],
+    optimizePackageImports: [
+      "lucide-react",
+      "motion",
+      "@hugeicons/react",
+      "@hugeicons/core-free-icons",
+    ],
   },
   async headers() {
     return [
       {
         source: "/lanyard/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/music/:path*",
         headers: [
           {
             key: "Cache-Control",

@@ -114,6 +114,38 @@
   .skeleton-shimmer::after {
     animation: none !important;
   }
+
+  .music-eq-bar-1,
+  .music-eq-bar-2,
+  .music-eq-bar-3 {
+    animation: none !important;
+  }
+}
+
+@keyframes music-eq-bounce {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.music-eq-bar-1,
+.music-eq-bar-2,
+.music-eq-bar-3 {
+  transform-origin: bottom;
+  animation: music-eq-bounce 0.9s ease-in-out infinite;
+}
+
+.music-eq-bar-2 {
+  animation-delay: 0.2s;
+  animation-duration: 0.75s;
+}
+
+.music-eq-bar-3 {
+  animation-delay: 0.4s;
+  animation-duration: 1.05s;
 }
 
 @keyframes skeleton-sweep {

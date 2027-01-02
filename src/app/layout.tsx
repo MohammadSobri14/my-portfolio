@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import ThemeProvider from "@/components/ThemeProvider";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
+import MusicDockMount from "@/components/MusicDockMount";
 import "../index.css";
 
 const geistSans = Geist({
@@ -81,6 +82,7 @@ export default function RootLayout({
         <ThemeProvider>
           <SmoothScrollProvider />
           {children}
+          <MusicDockMount />
         </ThemeProvider>
       </body>
     </html>
